@@ -1,6 +1,5 @@
 # Dependencies
 node_modules/
-package-lock.json
 yarn.lock
 
 # Logs
@@ -24,3 +23,5 @@ desktop.ini
 # Environment
 .env
 .env.local
+data/
+artifacts/

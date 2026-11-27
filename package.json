@@ -1,8 +1,25 @@
 {
   "name": "pathhunt-ctf",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
+  "description": "A web security CTF: a scoring platform plus a deliberately vulnerable practice site.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
-    "start": "npx serve ."
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "reset": "node --disable-warning=ExperimentalWarning scripts/reset.js",
+    "lab:import": "node scripts/import-lab.js",
+    "test:browser": "node --disable-warning=ExperimentalWarning scripts/check-browser.js",
+    "admin": "node --disable-warning=ExperimentalWarning scripts/admin.js",
+    "backup": "node --disable-warning=ExperimentalWarning scripts/backup.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "5.2.8",
+    "@fontsource-variable/plus-jakarta-sans": "5.2.8",
+    "express": "5.2.1"
   }
 }

@@ -1,0 +1,16 @@
+# Caddy reverse proxy for PathHunt. Caddy gets and renews HTTPS certificates
+# automatically once both DNS records point at this server.
+#
+# Replace the two hostnames with yours. They must match PLATFORM_URL and
+# CHALLENGE_URL in /etc/pathhunt.env, and they must be different hostnames.
+# Install: sudo cp deploy/Caddyfile /etc/caddy/Caddyfile && sudo systemctl reload caddy
+
+pathhunt.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+}
+
+practice.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:4000
+}

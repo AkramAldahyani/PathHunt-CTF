@@ -1,0 +1,40 @@
+# systemd service for PathHunt.
+# Install:
+#   sudo cp deploy/pathhunt.service /etc/systemd/system/pathhunt.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now pathhunt
+# Logs: journalctl -u pathhunt -f
+
+[Unit]
+Description=PathHunt CTF
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pathhunt
+Group=pathhunt
+WorkingDirectory=/opt/pathhunt
+EnvironmentFile=/etc/pathhunt.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server.js
+Restart=on-failure
+RestartSec=3
+# SIGTERM lets PathHunt close connections and the database cleanly.
+KillSignal=SIGTERM
+TimeoutStopSec=15
+
+# Hardening: the app can only write to its data folder.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadWritePaths=/opt/pathhunt/data
+
+[Install]
+WantedBy=multi-user.target
