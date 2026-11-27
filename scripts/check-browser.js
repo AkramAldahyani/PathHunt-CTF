@@ -345,6 +345,8 @@ try {
     ["lab", "/lab", f.config.platformUrl],
     ["404", "/not-a-path", f.config.platformUrl],
     ["admin", "/admin", f.config.platformUrl],
+    ["admin-scoreboard", "/admin/scoreboard", f.config.platformUrl],
+    ["admin-scoreboard-lab", "/admin/scoreboard?track=lab", f.config.platformUrl],
     ["admin-players", "/admin/players", f.config.platformUrl],
     ["admin-player", `/admin/players/${rivalId}`, f.config.platformUrl],
     ["admin-submissions", "/admin/submissions", f.config.platformUrl],
@@ -382,6 +384,20 @@ try {
       }
       for (const [name, route, base] of pages) {
         await navigate(base + route);
+        if (name === "admin") {
+          assert.equal(await evaluate("document.body.classList.contains('tone-admin')"), true);
+          assert.equal(await evaluate("document.querySelectorAll('.main-nav').length"), 0);
+          if (width === 360) {
+            assert.equal(await evaluate("document.querySelector('[data-admin-navigation-panel]').hidden"), true);
+            await evaluate("document.querySelector('[data-admin-nav-toggle]').click()");
+            assert.equal(await evaluate("document.querySelector('[data-admin-nav-toggle]').getAttribute('aria-expanded')"), "true");
+            assert.ok(await evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"));
+            await screenshot(`admin-menu-${width}-${theme}`);
+            await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+            assert.equal(await evaluate("document.querySelector('[data-admin-navigation-panel]').hidden"), true);
+            assert.equal(await evaluate("document.activeElement.hasAttribute('data-admin-nav-toggle')"), true);
+          }
+        }
         const dimensions = await evaluate(
           `({ width: innerWidth, client: document.documentElement.clientWidth, wide: [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5 && !e.closest('.sr-only, .main-nav, .table-card, .backdrop, .stage')).slice(0, 4).map(e => '@' + Math.round(e.getBoundingClientRect().left) + '-' + Math.round(e.getBoundingClientRect().right) + ' ' + e.tagName.toLowerCase() +(e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\\s+/).join('.') : '')), chain: (() => { const first = [...document.querySelectorAll('body *')].find(e => e.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5 && !e.closest('.sr-only, .main-nav, .table-card, .backdrop, .stage')); const out = []; for (let e = first; e && e !== document.body; e = e.parentElement) out.push(e.tagName.toLowerCase() + '.' + String(e.className).trim().replaceAll(' ', '.') + ':' + Math.round(e.getBoundingClientRect().width) + '/' + getComputedStyle(e).display); return out.join(' < '); })(), scroll: document.documentElement.scrollWidth, color: getComputedStyle(document.documentElement).backgroundColor, fonts: document.fonts.check('16px "Plus Jakarta Sans"'), unlabeled: [...document.querySelectorAll('input:not([type="hidden"])')].filter(e => !e.labels?.length && !e.getAttribute('aria-label')).length, animation: document.querySelector('.planted') ? getComputedStyle(document.querySelector('.planted')).animationName : 'none' })`,
         );
@@ -412,6 +428,8 @@ try {
             "404",
             "target-9",
             "admin",
+            "admin-scoreboard",
+            "admin-scoreboard-lab",
             "admin-players",
             "admin-player",
             "admin-submissions",
@@ -446,7 +464,7 @@ try {
       await evaluate(
         `document.querySelector('#username').value='browser_surveyor'; document.querySelector('#password').value='browser-password'; document.querySelector('form').requestSubmit()`,
       );
-      await waitPath("/dashboard");
+      await waitPath("/admin");
     }
   await evaluate(`document.querySelector('[data-theme-toggle]').click()`);
   assert.equal(

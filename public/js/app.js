@@ -116,6 +116,32 @@ document.querySelectorAll("time[data-local-time]").forEach((el) => {
   el.textContent = timeFormat.format(date);
 });
 
+// One navigation tree for desktop and mobile. Without JavaScript all links
+// remain visible; on small screens the menu can collapse and close with Escape.
+(() => {
+  const toggle = document.querySelector("[data-admin-nav-toggle]");
+  const panel = document.querySelector("[data-admin-navigation-panel]");
+  if (!toggle || !panel) return;
+  const mobile = matchMedia("(max-width: 959px)");
+  const setOpen = (open) => {
+    panel.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+  };
+  const resize = () => {
+    toggle.hidden = !mobile.matches;
+    setOpen(!mobile.matches);
+  };
+  toggle.addEventListener("click", () => setOpen(panel.hidden));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && mobile.matches && !panel.hidden) {
+      setOpen(false);
+      toggle.focus();
+    }
+  });
+  mobile.addEventListener("change", resize);
+  resize();
+})();
+
 // Admin alerts: check for new flag-sharing incidents, update the badge and
 // announce ones that arrive while a page is open (pop-up, plus a desktop
 // notification when the admin has turned those on).

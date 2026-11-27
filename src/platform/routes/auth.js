@@ -27,7 +27,7 @@ export function authRoutes({
       kind === "register" && !res.locals.settings.registrationOpen;
     router.get(`/${kind}`, (req, res) =>
       res.locals.user
-        ? res.redirect("/dashboard")
+        ? res.redirect(res.locals.user.is_admin ? "/admin" : "/dashboard")
         : send(
             res,
             authPage(kind, res.locals.session, "", "", { closed: closed(res) }),
@@ -114,7 +114,7 @@ export function authRoutes({
           );
       }
       rotateSession(req, res, user.id);
-      res.redirect(303, "/dashboard");
+      res.redirect(303, user.is_admin ? "/admin" : "/dashboard");
     });
   }
   router.post("/logout", requireUser, (req, res) => {

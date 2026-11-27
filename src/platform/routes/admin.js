@@ -7,6 +7,7 @@ import {
   saveSettings,
   parseUtcInput,
   competitionPhase,
+  frozenAt,
 } from "../settings.js";
 import {
   adminOverview,
@@ -14,6 +15,7 @@ import {
   adminPlayer,
   adminSubmissions,
   adminSettings,
+  adminScoreboard,
 } from "../views/admin.js";
 
 const NOTICES = {
@@ -48,6 +50,16 @@ export function adminRoutes({
     "Unknown";
   const notice = (req) => NOTICES[req.query.done] || "";
   mountMonitoring(router, { db, now, catalogue: [...challenges, ...lab], titleOf, context, send });
+  router.get("/admin/scoreboard", (req, res) => {
+    const viewContext = context(res);
+    const track = viewContext.lab && req.query.track === "lab" ? "lab" : "core";
+    send(res, adminScoreboard(viewContext, {
+      rows: standings(db, track),
+      track,
+      frozenUntil: frozenAt(res.locals.settings, now()),
+      updatedAt: now(),
+    }));
+  });
   const log = (res, action, detail) =>
     logAdminAction(db, res.locals.user.id, action, detail, now());
   const latestSharedId = () =>

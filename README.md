@@ -92,7 +92,7 @@ Register a normal account first. In a second terminal, from the project director
 npm run admin -- grant your_username
 ```
 
-Sign in and open [localhost:3000/admin](http://localhost:3000/admin). The first admin is granted from the command line; existing admins can manage other accounts' roles through the panel.
+Sign in to open the admin workspace automatically, or visit [localhost:3000/admin](http://localhost:3000/admin) directly. The first admin is granted from the command line; existing admins can manage other accounts' roles through the panel.
 
 ```sh
 npm run admin -- list
@@ -103,11 +103,14 @@ If the server uses a custom `DATA_DIR`, set the same value when running admin or
 
 ## Admin panel
 
-Signed-in admins see an **Admin** link in the navigation. Admin accounts are hidden from public standings.
+Admins sign in to a dedicated workspace with a sidebar on desktop and a collapsible **Menu** on mobile. Players continue to land on their challenge dashboard. All admin pages require server-verified admin access; admin accounts are hidden from the standings.
+
+Use **Player view** to visit the challenge dashboard and **Back to admin** to return. Your admin permissions remain active in player view, including competition testing privileges. **Account settings** opens your shared account page.
 
 | Section | What you can do |
 | --- | --- |
 | **Overview** | Review competition status, player totals, recent submissions, challenge solve rates, first blood, flag-sharing alerts, and a live top five. |
+| **Scoreboard** | View full live standings, podium positions, captures, and scores for the core track or optional lab. Open a player's management page, refresh results, or compare with the public scoreboard. |
 | **Analytics** | Compare the last 24 hours, 7 days, or 30 days: submission trends, accuracy, captures, hint use, shared flags, and challenge performance. Export challenge statistics as CSV. |
 | **Activity** | Filter registrations, correct/incorrect submissions, shared-flag attempts, and hint purchases by username, event, and time range. |
 | **Players** | Search accounts; inspect progress, last activity, and sign-in sessions; sign out, suspend, restore, promote, demote, reset, or delete another account. |
@@ -119,7 +122,7 @@ Signed-in admins see an **Admin** link in the navigation. Admin accounts are hid
 
 - **Schedule:** admin time inputs use UTC. Before the start, player challenge access and the practice site are closed. After the end, player flag submissions and hint purchases close.
 - **Pause submissions:** temporarily stop player flag submissions and hint purchases in both tracks. Browsing and practice access remain available. Pausing does not extend the scheduled end time.
-- **Freeze standings:** hold the public scoreboard at a selected time. The admin overview retains live standings; clear the freeze to reveal final results.
+- **Freeze standings:** hold the public scoreboard at a selected time. The admin overview and admin scoreboard retain live standings; clear the freeze to reveal final results. The public scoreboard stays frozen even when opened by an admin.
 - **Sign out a player:** revoke all of their platform sessions while keeping their password and progress. The separate practice-site identity cookie is not revoked.
 
 Admins can test platform challenges and submissions outside the competition window and while submissions are paused. The practice site still respects its scheduled opening time. Account actions cannot target the acting admin's own account; another admin must perform them.
@@ -136,7 +139,7 @@ Activity is derived from account, submission, and hint records. Deleting an acco
 
 Core flags are personal. Submitting another player's flag is rejected and recorded with both account names. Admins receive:
 
-- A badge on **Admin** and a pop-up on open platform pages, checked every 20 seconds and when the tab regains focus.
+- A badge on **Overview** in the admin sidebar (or **Admin** in player navigation) and a pop-up on open platform pages, checked every 20 seconds and when the tab regains focus.
 - Optional desktop notifications, enabled under **Admin → Overview**.
 - Optional Discord/Slack webhook alerts through `ALERT_WEBHOOK_URL`, tested under **Admin → Settings**.
 
@@ -239,7 +242,7 @@ These examples use derived local URLs. If you also set explicit `PLATFORM_URL` o
 | `npm run lab:import` | Import configured Juice Shop challenge metadata. |
 | `npm run reset` | Delete local installation data and generate a new key; see [resetting data](#resetting-data). |
 
-Browser checks use an installed Chromium-family browser, a temporary profile, ephemeral ports, and an in-memory database. They cover 360px and 1440px layouts in light and dark themes, authentication, forms with and without JavaScript, submissions, hints, theme persistence, admin pages, and cookie isolation. Screenshots and a JSON report are written to `artifacts/browser/`; no browser automation dependency or browser download is required.
+Browser checks use an installed Chromium-family browser, a temporary profile, ephemeral ports, and an in-memory database. They cover 360px and 1440px layouts in light and dark themes, authentication, forms with and without JavaScript, submissions, hints, theme persistence, the admin workspace and scoreboards, mobile menu keyboard controls, and cookie isolation. Screenshots and a JSON report are written to `artifacts/browser/`; no browser automation dependency or browser download is required.
 
 ### Adding a core challenge
 

@@ -69,6 +69,9 @@ export function layout(
             </div>
           </div>
         </header>
+        ${user?.is_admin
+          ? html`<div class="container"><p class="player-view-notice">${icon("eye")}<span>Player view · Your admin permissions remain active.</span><a href="/admin">Back to admin${icon("arrow-right")}</a></p></div>`
+          : ""}
         ${announcement
           ? html`<div class="container"><p class="announcement" role="status">${icon("sparkles")}<span>${announcement}</span></p></div>`
           : ""}

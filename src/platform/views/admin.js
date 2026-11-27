@@ -1,5 +1,6 @@
 import { html } from "../../lib/html.js";
-import { layout, csrfField, timeTag, flagMark } from "./layout.js";
+import { csrfField, timeTag, flagMark } from "./layout.js";
+import { adminLayout } from "./admin-layout.js";
 import { icon } from "./icons.js";
 import { toUtcInput } from "../settings.js";
 
@@ -19,25 +20,21 @@ const roleBadges = (u) =>
   html`${u.is_admin ? html`<span class="chip chip-small chip-accent">Admin</span>` : ""}${u.banned_at ? html`<span class="chip chip-small chip-danger">Suspended</span>` : ""}`;
 
 export function shell(context, tab, { title, subtitle, actions = "" }, body) {
-  const link = (href, label, key) =>
-    html`<a href="${href}"${tab === key ? html` aria-current="page"` : ""}>${label}</a>`;
-  return layout(
+  return adminLayout(
     title,
     html`<section class="container page admin">
       <header class="page-header">
         <div>
-          <p class="admin-kicker">${icon("shield")}Organizer tools</p>
+          <p class="admin-kicker">${icon("shield")}Competition management</p>
           <h1>${title}</h1>
           <p class="muted">${subtitle}</p>
         </div>
         ${actions}
       </header>
-      <nav class="segmented admin-tabs" aria-label="Admin sections">
-        ${link("/admin", "Overview", "overview")}${link("/admin/analytics", "Analytics", "analytics")}${link("/admin/activity", "Activity", "activity")}${link("/admin/players", "Players", "players")}${link("/admin/submissions", "Submissions", "submissions")}${link("/admin/audit", "Audit log", "audit")}${link("/admin/settings", "Settings", "settings")}
-      </nav>
       ${body}
     </section>`,
-    { ...context, active: "admin" },
+    context,
+    tab,
   );
 }
 
@@ -61,9 +58,9 @@ export function adminOverview(
     context,
     "overview",
     {
-      title: "Admin",
+      title: "Competition overview",
       subtitle: "Watch the competition live and manage players.",
-      actions: html`<a class="button button-ghost" href="/scoreboard">View public scoreboard</a>`,
+      actions: html`<a class="button button-ghost" href="/admin/scoreboard">${icon("trophy")}View scoreboard</a>`,
     },
     html`<section class="glass card-pad status-card phase-${phase}">
         <div class="status-main">
@@ -142,6 +139,31 @@ export function adminOverview(
         </section>
       </div>`,
   );
+}
+
+/* -------------------------------------------------------------- Scoreboard */
+
+export function adminScoreboard(context, { rows, track, frozenUntil, updatedAt }) {
+  const top = rows.slice(0, 3);
+  return shell(context, "scoreboard", {
+    title: "Scoreboard",
+    subtitle: "Live competition standings. Admins and suspended players are excluded.",
+    actions: html`<a class="button button-ghost" href="/scoreboard${track === "lab" ? "?track=lab" : ""}">${icon("external")}Public scoreboard</a>`,
+  }, html`
+    <div class="admin-scoreboard-controls">
+      ${context.lab ? html`<nav class="segmented" aria-label="Scoreboard track"><a href="/admin/scoreboard"${track === "core" ? html` aria-current="page"` : ""}>Core</a><a href="/admin/scoreboard?track=lab"${track === "lab" ? html` aria-current="page"` : ""}>Juice Shop lab</a></nav>` : html`<span class="chip">Core challenges</span>`}
+      <a class="button button-ghost button-small" href="/admin/scoreboard${track === "lab" ? "?track=lab" : ""}">${icon("rotate")}Refresh standings</a>
+    </div>
+    <p class="muted small report-period">Updated ${timeTag(updatedAt)}. Points earned, minus hints used.</p>
+    ${frozenUntil ? html`<p class="notice notice-phase" role="status">${icon("lock")}<span><strong>The public scoreboard is frozen.</strong> Players see standings as of ${timeTag(frozenUntil)}. These admin standings remain live. <a href="/admin/settings">Manage freeze</a></span></p>` : ""}
+    <div class="admin-score-stats">
+      <div class="glass stat-tile"><span class="stat-label">Ranked players</span><strong>${fmt(rows.length)}</strong><span class="stat-note">Eligible accounts in this track</span></div>
+      <div class="glass stat-tile"><span class="stat-label">Flags captured</span><strong>${fmt(rows.reduce((sum, r) => sum + r.captured, 0))}</strong><span class="stat-note">Across ranked players</span></div>
+      <div class="glass stat-tile"><span class="stat-label">Leading score</span><strong>${rows.length ? fmt(rows[0].score) : "—"}</strong><span class="stat-note">${rows.length ? rows[0].username : "No ranked players yet"}</span></div>
+    </div>
+    ${top.length ? html`<ol class="podium admin-score-podium" aria-label="Top players">${top.map((r, i) => html`<li class="glass podium-spot place-${i + 1}"><span class="podium-medal">${i + 1}</span><span class="avatar avatar-lg" aria-hidden="true">${initial(r.username)}</span><a class="podium-name" href="/admin/players/${r.id}">${r.username}</a><span class="podium-score">${fmt(r.score)}<small> pts</small></span><span class="podium-flags">${flagMark()}${r.captured} flags</span></li>`)}</ol>` : ""}
+    <div class="glass table-card admin-section"><table class="table"><caption class="sr-only">Live ${track === "lab" ? "lab" : "core"} standings</caption><thead><tr><th scope="col" class="col-rank">Rank</th><th scope="col">Player</th><th scope="col" class="col-num col-flags">Flags</th><th scope="col" class="col-num">Score</th><th scope="col" class="col-hide-sm">Last capture</th><th scope="col" class="col-hide-sm"><span class="sr-only">Manage player</span></th></tr></thead><tbody>${rows.length ? rows.map((r, i) => html`<tr><td class="col-rank"><span class="rank-badge${i < 3 ? ` rank-${i + 1}` : ""}">${i + 1}</span></td><th scope="row"><a class="player-name" href="/admin/players/${r.id}">${r.username}</a></th><td class="col-num col-flags">${r.captured}</td><td class="col-num"><strong>${fmt(r.score)}</strong></td><td class="col-hide-sm">${r.last_solve ? timeTag(r.last_solve) : "No captures"}</td><td class="col-action col-hide-sm"><a class="button button-ghost button-small" href="/admin/players/${r.id}">Manage<span class="sr-only"> ${r.username}</span></a></td></tr>`) : html`<tr><td colspan="6" class="table-empty">No ranked players yet. Registered players will appear here.</td></tr>`}</tbody></table></div>
+    <p class="muted small table-note">Ties go to the earliest last capture. Players without captures follow those with captures; remaining ties follow sign-up order.</p>`);
 }
 
 /* ---------------------------------------------------------------- Players */

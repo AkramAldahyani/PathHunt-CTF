@@ -3,6 +3,8 @@ import { html } from "../../lib/html.js";
 // Simple 24px stroke icons drawn for PathHunt. Decorative by default:
 // pair them with visible text, or pass a label for icon-only use.
 const paths = {
+  menu: html`<path d="M4 6h16M4 12h16M4 18h16"/>`,
+  sliders: html`<path d="M4 7h4m4 0h8M4 17h8m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="14" cy="17" r="2"/>`,
   flag: html`<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>`,
   "flag-filled":
     html`<path d="M5 21V4"/><path class="icon-fill" d="M5 4h12l-2.5 4L17 12H5z"/>`,
