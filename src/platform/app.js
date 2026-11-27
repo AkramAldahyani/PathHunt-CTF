@@ -129,6 +129,8 @@ export function createPlatformApp({
       maxAge: lifetime,
     });
     res.locals.session = session;
+    if (userId !== null)
+      db.prepare("UPDATE users SET last_seen_at = ? WHERE id = ?").run(now(), userId);
   }
   app.use((req, res, next) => {
     db.prepare("DELETE FROM sessions WHERE expires_at <= ?").run(now());
@@ -168,6 +170,14 @@ export function createPlatformApp({
       rotateSession(req, res);
     }
     res.locals.secureCookie = secureCookie;
+    // Record authenticated page activity at most once per minute. Background
+    // progress and alert polling should not make an idle browser look active.
+    const user = res.locals.user;
+    if (user && !req.path.endsWith(".json") && !req.path.startsWith("/api/") &&
+        (user.last_seen_at === null || now() - user.last_seen_at >= 60000)) {
+      db.prepare("UPDATE users SET last_seen_at = ? WHERE id = ?").run(now(), user.id);
+      user.last_seen_at = now();
+    }
     res.locals.settings = getSettings(db);
     res.locals.phase = competitionPhase(res.locals.settings, now());
     next();
@@ -235,6 +245,15 @@ export function createPlatformApp({
     fail,
     recordSubmission,
   };
+  app.use((req, res, next) => {
+    if (req.method === "POST" && res.locals.user && !res.locals.user.is_admin &&
+        res.locals.settings.submissionsPaused &&
+        (/^\/challenges\/[^/]+\/(submit|hints)(\/|$)/i.test(req.path) ||
+         /^\/lab\/[^/]+\/submit\/?$/i.test(req.path)))
+      return fail(req, res, 403, "Submissions paused",
+        "An organizer has paused flag submissions and hint purchases. Your progress is saved. Try again when submissions resume.");
+    next();
+  });
   app.get("/", (req, res) => send(res, landing(context(res))));
   app.get("/scoreboard", (req, res) => {
     const track = config.labUrl && req.query.track === "lab" ? "lab" : "core";

@@ -349,6 +349,9 @@ try {
     ["admin-player", `/admin/players/${rivalId}`, f.config.platformUrl],
     ["admin-submissions", "/admin/submissions", f.config.platformUrl],
     ["admin-settings", "/admin/settings", f.config.platformUrl],
+    ["admin-analytics", "/admin/analytics", f.config.platformUrl],
+    ["admin-activity", "/admin/activity", f.config.platformUrl],
+    ["admin-audit", "/admin/audit", f.config.platformUrl],
     ...challenges.map((c) => [`target-${c.id}`, c.path, f.config.challengeUrl]),
     ["dev-panel", "/dev-panel/", f.config.challengeUrl],
     ["target-404", "/missing", f.config.challengeUrl],
@@ -393,7 +396,7 @@ try {
         assert.equal(dimensions.fonts, true, `${name} local font missing`);
         assert.equal(
           dimensions.color,
-          theme === "light" ? "rgb(245, 245, 249)" : "rgb(7, 8, 12)",
+          theme === "light" ? "rgb(243, 246, 249)" : "rgb(11, 16, 23)",
         );
         assert.equal(dimensions.animation, "none");
         report.push({ page: name, width, theme, ...dimensions });
@@ -413,6 +416,9 @@ try {
             "admin-player",
             "admin-submissions",
             "admin-settings",
+            "admin-analytics",
+            "admin-activity",
+            "admin-audit",
           ].includes(name)
         )
           await screenshot(`${name}-${width}-${theme}`);

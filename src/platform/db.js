@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 
 export function openDatabase(filename) {
   if (filename !== ":memory:")
@@ -72,6 +72,16 @@ export function openDatabase(filename) {
     BEGIN IMMEDIATE;
     ALTER TABLE users ADD COLUMN alerts_seen_id INTEGER NOT NULL DEFAULT 0;
     PRAGMA user_version = 4;
+    COMMIT;
+  `);
+  if (version < 5)
+    db.exec(`
+    BEGIN IMMEDIATE;
+    ALTER TABLE users ADD COLUMN last_seen_at INTEGER;
+    CREATE INDEX users_last_seen ON users(last_seen_at);
+    CREATE INDEX admin_log_by_time ON admin_log(created_at);
+    CREATE INDEX sessions_by_user ON sessions(user_id, expires_at);
+    PRAGMA user_version = 5;
     COMMIT;
   `);
   return db;

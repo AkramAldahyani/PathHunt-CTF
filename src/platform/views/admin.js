@@ -6,7 +6,7 @@ import { toUtcInput } from "../settings.js";
 const pad = (id) => String(id).padStart(2, "0");
 const fmt = (n) => Number(n).toLocaleString("en-US");
 const initial = (name) => String(name).charAt(0).toUpperCase();
-const when = (ms) => (ms ? timeTag(ms) : html`<span class="muted">Never</span>`);
+const when = (ms) => (ms ? timeTag(ms) : html`<span class="muted">Not recorded</span>`);
 
 const PHASES = {
   open: ["Open", "No start or end time set. Challenges are always available."],
@@ -18,7 +18,7 @@ const PHASES = {
 const roleBadges = (u) =>
   html`${u.is_admin ? html`<span class="chip chip-small chip-accent">Admin</span>` : ""}${u.banned_at ? html`<span class="chip chip-small chip-danger">Suspended</span>` : ""}`;
 
-function shell(context, tab, { title, subtitle, actions = "" }, body) {
+export function shell(context, tab, { title, subtitle, actions = "" }, body) {
   const link = (href, label, key) =>
     html`<a href="${href}"${tab === key ? html` aria-current="page"` : ""}>${label}</a>`;
   return layout(
@@ -33,7 +33,7 @@ function shell(context, tab, { title, subtitle, actions = "" }, body) {
         ${actions}
       </header>
       <nav class="segmented admin-tabs" aria-label="Admin sections">
-        ${link("/admin", "Overview", "overview")}${link("/admin/players", "Players", "players")}${link("/admin/submissions", "Submissions", "submissions")}${link("/admin/settings", "Settings", "settings")}
+        ${link("/admin", "Overview", "overview")}${link("/admin/analytics", "Analytics", "analytics")}${link("/admin/activity", "Activity", "activity")}${link("/admin/players", "Players", "players")}${link("/admin/submissions", "Submissions", "submissions")}${link("/admin/audit", "Audit log", "audit")}${link("/admin/settings", "Settings", "settings")}
       </nav>
       ${body}
     </section>`,
@@ -69,6 +69,7 @@ export function adminOverview(
         <div class="status-main">
           <span class="phase-badge"><span class="phase-dot" aria-hidden="true"></span>${phaseLabel}</span>
           <p>${phaseText}</p>
+          ${s.submissionsPaused ? html`<p class="chip chip-danger">Flag submissions and hint purchases are paused</p>` : ""}
         </div>
         <dl class="status-facts">
           <div><dt>Starts</dt><dd>${s.startsAt ? timeTag(s.startsAt) : "Not set"}</dd></div>
@@ -161,7 +162,7 @@ export function adminPlayers(context, { q, users, total, notice }) {
       </form>
       <div class="glass table-card">
         <table class="table">
-          <thead><tr><th scope="col">Player</th><th scope="col" class="col-num">Rank</th><th scope="col" class="col-num col-flags">Flags</th><th scope="col" class="col-num">Score</th><th scope="col" class="col-hide-sm">Joined</th><th scope="col" class="col-hide-sm">Last submission</th><th scope="col" class="col-hide-sm"><span class="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Player</th><th scope="col" class="col-num">Rank</th><th scope="col" class="col-num col-flags">Flags</th><th scope="col" class="col-num">Score</th><th scope="col" class="col-hide-sm">Joined</th><th scope="col" class="col-hide-sm">Last active</th><th scope="col" class="col-hide-sm"><span class="sr-only">Actions</span></th></tr></thead>
           <tbody>
             ${users.length
               ? users.map(
@@ -184,7 +185,7 @@ export function adminPlayers(context, { q, users, total, notice }) {
 
 export function adminPlayer(
   context,
-  { u, isSelf, notice, error, score, rank, solves, hints, submissions, sharing },
+  { u, isSelf, notice, error, score, rank, solves, hints, submissions, sharing, sessions = [] },
 ) {
   const post = (path, label, { tone = "button-ghost", fields = "", iconName = "" } = {}) =>
     html`<form method="post" action="/admin/players/${u.id}/${path}">${csrfField(context.session)}${fields}<button class="button ${tone}" type="submit">${iconName ? icon(iconName) : ""}${label}</button></form>`;
@@ -208,12 +209,22 @@ export function adminPlayer(
           <div${sharing.leaked ? html` class="fact-alert"` : ""}><dt>Flags leaked</dt><dd>${sharing.leaked}</dd></div>
         </dl>
       </div>
+      <section class="glass card-pad admin-section" aria-labelledby="session-title">
+        <h2 class="card-label" id="session-title">Account activity</h2>
+        <p class="muted small">Last active: ${when(u.last_seen_at)}. ${sessions.length} unexpired sign-in sessions. An unexpired session does not necessarily mean the player is online.</p>
+        <a class="text-link small" href="/admin/activity?q=${encodeURIComponent(u.username)}&range=7d">View activity over the last 7 days</a>
+        ${sessions.length ? html`<ul class="audit-list">${sessions.map(s => html`<li><span>Signed in ${timeTag(s.created_at)}</span><span class="muted">Expires ${timeTag(s.expires_at)}</span></li>`)}</ul>` : ""}
+      </section>
       <div class="admin-columns">
         <section class="glass card-pad" aria-labelledby="actions-title">
           <h2 class="card-label" id="actions-title">${icon("shield")}Actions</h2>
           ${isSelf
             ? html`<p class="muted small">This is your own account. Another admin has to change its role, status or progress.</p>`
             : html`<div class="action-list">
+                <div class="action-row">
+                  <div><strong>Sign out all sessions</strong><p class="muted small">Ends this account's platform sessions. The player can sign in again; progress is kept.</p></div>
+                  ${post("signout", "Sign out player", { iconName: "lock" })}
+                </div>
                 <div class="action-row">
                   <div><strong>${u.banned_at ? "Restore access" : "Suspend player"}</strong><p class="muted small">${u.banned_at ? "Lets them sign in again and returns them to the scoreboard." : "Signs them out, blocks sign-in and hides them from the scoreboard."}</p></div>
                   ${u.banned_at ? post("restore", "Restore", { iconName: "check" }) : post("suspend", "Suspend", { tone: "button-danger-ghost", iconName: "lock" })}
@@ -325,6 +336,10 @@ export function adminSettings(
         : ""}
       <form method="post" action="/admin/settings" class="settings-form">
         ${csrfField(context.session)}
+        <section class="glass card-pad settings-section">
+          <div class="settings-text"><h2 class="h4">Pause submissions</h2><p class="muted small">Temporarily stop player flag submissions and hint purchases in both tracks. Browsing, practice access and the scheduled end time stay unchanged. Admins can still test.</p></div>
+          <label class="check"><input type="checkbox" name="submissionsPaused" value="1"${values.submissionsPaused ? html` checked` : ""} /><span>Pause flag submissions and hint purchases</span></label>
+        </section>
         <section class="glass card-pad settings-section">
           <div class="settings-text"><h2 class="h4">Registration</h2><p class="muted small">Close sign-ups once your participant list is final. Existing players can still sign in.</p></div>
           <label class="check"><input type="checkbox" name="registrationOpen" value="1"${values.registrationOpen ? html` checked` : ""} /><span>Allow new players to create accounts</span></label>

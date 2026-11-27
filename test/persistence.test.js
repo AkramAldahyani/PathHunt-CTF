@@ -29,6 +29,7 @@ test("schema, progress and installation key survive database reopen", (t) => {
     "INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)",
   ).run("saved", "not-a-login-hash", 1);
   db.prepare("INSERT INTO solves VALUES (?, ?, ?, ?)").run(1, "1", 100, 2);
+  db.prepare("UPDATE users SET last_seen_at = 4 WHERE id = 1").run();
   db.prepare("INSERT INTO hint_unlocks VALUES (?, ?, ?, ?, ?)").run(
     1,
     "1",
@@ -39,8 +40,9 @@ test("schema, progress and installation key survive database reopen", (t) => {
   db.close();
   db = openDatabase(file);
   try {
-    assert.equal(db.prepare("PRAGMA user_version").get().user_version, 4);
+    assert.equal(db.prepare("PRAGMA user_version").get().user_version, 5);
     assert.equal(progress(db, 1).score, 90);
+    assert.equal(db.prepare("SELECT last_seen_at FROM users WHERE id = 1").get().last_seen_at, 4);
     assert.equal(progress(db, 1).solves.has("1"), true);
     assert.equal(
       db.prepare("SELECT username FROM users").get().username,
@@ -75,8 +77,9 @@ test("a version 1 database from an earlier install upgrades to the current schem
   old.close();
   const db = openDatabase(file);
   try {
-    assert.equal(db.prepare("PRAGMA user_version").get().user_version, 4);
+    assert.equal(db.prepare("PRAGMA user_version").get().user_version, 5);
     assert.equal(db.prepare("SELECT banned_at FROM users").get().banned_at, null);
+    assert.equal(db.prepare("SELECT last_seen_at FROM users").get().last_seen_at, null);
     assert.equal(standings(db)[0].score, 100);
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM settings").get().n, 0);
     assert.ok(

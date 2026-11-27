@@ -1,6 +1,7 @@
 // Competition settings, stored as key/value rows so new ones need no migration.
 const DEFAULTS = {
   registrationOpen: true,
+  submissionsPaused: false,
   startsAt: null,
   endsAt: null,
   freezeAt: null,
@@ -20,6 +21,7 @@ export function getSettings(db) {
         ? DEFAULTS.registrationOpen
         : stored.registrationOpen === "1",
     startsAt: time("startsAt"),
+    submissionsPaused: stored.submissionsPaused === "1",
     endsAt: time("endsAt"),
     freezeAt: time("freezeAt"),
     announcement: stored.announcement ?? DEFAULTS.announcement,
@@ -34,6 +36,7 @@ export function saveSettings(db, settings) {
   db.exec("BEGIN IMMEDIATE");
   try {
     put.run("registrationOpen", settings.registrationOpen ? "1" : "0");
+    put.run("submissionsPaused", settings.submissionsPaused ? "1" : "0");
     for (const key of ["startsAt", "endsAt", "freezeAt"])
       settings[key] ? put.run(key, String(settings[key])) : remove.run(key);
     put.run("announcement", settings.announcement || "");

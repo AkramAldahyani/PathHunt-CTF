@@ -1,7 +1,7 @@
 /* =====================================================================
-   PathHunt UI: dark premium
-   Deep canvas, aurora light, glass surfaces with fine borders, a
-   violet-to-cyan accent for actions and amber light for captured flags.
+   PathHunt UI: charcoal and teal
+   Charcoal canvas, slate glass surfaces with fine borders, teal actions,
+   green captured flags and amber current steps.
    Dark is the default; light is opt-in. Every color is a light-dark()
    token, so both themes come from one definition.
    ===================================================================== */
@@ -25,41 +25,41 @@
 :root {
   color-scheme: dark;
 
-  --bg: light-dark(#f5f5f9, #07080c);
-  --bg-soft: light-dark(#ffffff, #0b0d13);
-  --text: light-dark(#0b0d14, #f2f3f7);
-  --text-muted: light-dark(#4b5163, #a3a9b8);
-  --text-subtle: light-dark(#666c7e, #7d8496);
-  --line: light-dark(rgb(15 17 30 / 0.09), rgb(255 255 255 / 0.075));
-  --line-strong: light-dark(rgb(15 17 30 / 0.15), rgb(255 255 255 / 0.13));
-  --fill: light-dark(rgb(15 17 30 / 0.035), rgb(255 255 255 / 0.035));
-  --fill-strong: light-dark(rgb(15 17 30 / 0.07), rgb(255 255 255 / 0.08));
-  --glass: light-dark(rgb(255 255 255 / 0.86), rgb(255 255 255 / 0.035));
-  --glass-top: light-dark(rgb(255 255 255 / 0.92), rgb(255 255 255 / 0.055));
-  --glass-solid: light-dark(#ffffff, #0d0f16);
-  --glass-hi: light-dark(rgb(255 255 255 / 1), rgb(255 255 255 / 0.07));
-  --shadow-color: light-dark(rgb(30 34 60 / 0.14), rgb(0 0 0 / 0.6));
-  --spot: light-dark(rgb(109 93 252 / 0.07), rgb(255 255 255 / 0.055));
+  --bg: light-dark(#f3f6f9, #0b1017);
+  --bg-soft: light-dark(#e9eef3, #111923);
+  --text: light-dark(#0f1722, #e2e8f0);
+  --text-muted: light-dark(#475569, #94a3b8);
+  --text-subtle: light-dark(#5b697b, #8293a8);
+  --line: light-dark(#d9e1ea, #223044);
+  --line-strong: light-dark(#c2cdd9, #33445a);
+  --fill: light-dark(#f5f8fb, #1b2635);
+  --fill-strong: light-dark(#d9e1ea, #223044);
+  --glass: light-dark(rgb(255 255 255 / 0.86), rgb(20 29 41 / 0.86));
+  --glass-top: light-dark(rgb(255 255 255 / 0.92), rgb(27 38 53 / 0.92));
+  --glass-solid: light-dark(#ffffff, #141d29);
+  --glass-hi: light-dark(#f5f8fb, #1b2635);
+  --shadow-color: light-dark(rgb(15 23 34 / 0.1), rgb(0 0 0 / 0.55));
+  --spot: light-dark(rgb(15 118 110 / 0.07), rgb(45 212 191 / 0.055));
 
-  --accent: light-dark(#6d5dfc, #8b7dff);
-  --accent-text: light-dark(#5443ec, #b6abff);
-  --accent-soft: light-dark(rgb(109 93 252 / 0.09), rgb(139 125 255 / 0.13));
-  --accent-line: light-dark(rgb(109 93 252 / 0.3), rgb(139 125 255 / 0.38));
-  --accent-glow: light-dark(rgb(30 34 60 / 0.12), rgb(0 0 0 / 0.5));
-  /* Solid accent for filled buttons; white text passes WCAG AA on both. */
-  --accent-solid: #6d5dfc;
-  --accent-solid-hover: #5b4cf0;
+  --accent: light-dark(#0f766e, #2dd4bf);
+  --accent-text: light-dark(#0f766e, #5eead4);
+  --accent-soft: light-dark(rgb(15 118 110 / 0.08), rgb(45 212 191 / 0.1));
+  --accent-line: light-dark(rgb(15 118 110 / 0.32), rgb(45 212 191 / 0.36));
+  --accent-glow: light-dark(rgb(15 23 34 / 0.1), rgb(0 0 0 / 0.55));
+  /* Teal buttons use theme-aware text for contrast in both themes. */
+  --accent-solid: light-dark(#0f766e, #2dd4bf);
+  --accent-solid-hover: light-dark(#115e59, #5eead4);
   --grad: var(--accent-solid);
 
   /* Status colors: green = captured/correct, yellow = current, red = wrong. */
-  --done: light-dark(#16a34a, #4ade80);
-  --done-text: light-dark(#15803d, #86efac);
-  --done-soft: light-dark(rgb(22 163 74 / 0.08), rgb(74 222 128 / 0.1));
-  --done-line: light-dark(rgb(22 163 74 / 0.4), rgb(74 222 128 / 0.4));
-  --current: light-dark(#ca8a04, #facc15);
-  --current-text: light-dark(#a16207, #fde047);
-  --current-soft: light-dark(rgb(202 138 4 / 0.09), rgb(250 204 21 / 0.1));
-  --current-line: light-dark(rgb(202 138 4 / 0.45), rgb(250 204 21 / 0.45));
+  --done: light-dark(#15803d, #22c55e);
+  --done-text: light-dark(#15803d, #4ade80);
+  --done-soft: light-dark(rgb(21 128 61 / 0.08), rgb(34 197 94 / 0.11));
+  --done-line: light-dark(rgb(21 128 61 / 0.36), rgb(34 197 94 / 0.42));
+  --current: light-dark(#b45309, #f59e0b);
+  --current-text: light-dark(#a14a06, #fbbf24);
+  --current-soft: light-dark(rgb(180 83 9 / 0.08), rgb(245 158 11 / 0.11));
+  --current-line: light-dark(rgb(180 83 9 / 0.4), rgb(245 158 11 / 0.44));
 
   /* A captured flag is a "done" state. */
   --flag: var(--done);
@@ -72,23 +72,23 @@
   --success-soft: var(--done-soft);
   --success-line: var(--done-line);
   --danger: #dc2626;
-  --danger-text: light-dark(#c81e1e, #fca5a5);
-  --danger-soft: light-dark(rgb(220 38 38 / 0.07), rgb(248 113 113 / 0.1));
-  --danger-line: light-dark(rgb(220 38 38 / 0.28), rgb(248 113 113 / 0.32));
+  --danger-text: light-dark(#b91c1c, #f87171);
+  --danger-soft: light-dark(rgb(220 38 38 / 0.07), rgb(239 68 68 / 0.11));
+  --danger-line: light-dark(rgb(220 38 38 / 0.32), rgb(239 68 68 / 0.42));
 
   --lv1: light-dark(#059669, #34d399);
   --lv2: light-dark(#2563eb, #60a5fa);
   --lv3: light-dark(#db2777, #f472b6);
 
-  --btn-bg: light-dark(#0b0d14, #f2f3f7);
-  --btn-text: light-dark(#ffffff, #090a0f);
-  --btn-hover: light-dark(#262a38, #ffffff);
+  --btn-bg: light-dark(#0f766e, #2dd4bf);
+  --btn-text: light-dark(#ffffff, #042f2a);
+  --btn-hover: light-dark(#115e59, #5eead4);
 
-  --grid-line: light-dark(rgb(15 17 30 / 0.05), rgb(255 255 255 / 0.04));
+  --grid-line: light-dark(rgb(15 23 34 / 0.045), rgb(226 232 240 / 0.035));
 
-  --layer-bg: light-dark(rgb(255 255 255 / 0.8), rgb(18 20 30 / 0.74));
-  --layer-text: light-dark(#3c4255, rgb(255 255 255 / 0.72));
-  --layer-tag: light-dark(#0b0d14, #ffffff);
+  --layer-bg: light-dark(rgb(255 255 255 / 0.8), rgb(24 34 47 / 0.74));
+  --layer-text: light-dark(#475569, #94a3b8);
+  --layer-tag: light-dark(#0f1722, #e2e8f0);
 
   --font: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
@@ -401,12 +401,12 @@ pre code {
 }
 .logo-pole {
   fill: none;
-  stroke: #ffffff;
+  stroke: var(--btn-text);
   stroke-width: 2.2;
   stroke-linecap: round;
 }
 .logo-cloth {
-  fill: #fcd34d;
+  fill: var(--btn-text);
 }
 .main-nav {
   display: flex;
@@ -532,7 +532,7 @@ button[aria-busy="true"] {
 .button-accent:hover {
   border-color: transparent;
   background: var(--accent-solid);
-  color: #ffffff;
+  color: var(--btn-text);
 }
 .button-accent {
   box-shadow: none;
@@ -1030,18 +1030,18 @@ select:focus-visible {
   transform: translateZ(280px);
 }
 .layer-2 {
-  --edge: rgb(167 139 250 / 0.55);
-  --tint: rgb(139 92 246 / 0.3);
+  --edge: var(--accent-line);
+  --tint: var(--accent-soft);
   transform: translateZ(210px);
 }
 .layer-3 {
-  --edge: rgb(96 165 250 / 0.55);
-  --tint: rgb(59 130 246 / 0.28);
+  --edge: var(--line-strong);
+  --tint: var(--fill-strong);
   transform: translateZ(140px);
 }
 .layer-4 {
-  --edge: rgb(34 211 238 / 0.5);
-  --tint: rgb(6 182 212 / 0.26);
+  --edge: var(--accent-line);
+  --tint: var(--accent-soft);
   transform: translateZ(70px);
 }
 .layer-5 {
@@ -3483,6 +3483,66 @@ textarea.input {
 }
 
 /* Flag sharing alerts */
+.report-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px;
+}
+.report-filters .field { flex: 1 1 180px; min-width: 0; }
+.report-period { margin: 16px 0; }
+.report-pagination, .chart-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+.activity-chart {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  height: 160px;
+  margin-top: 24px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.activity-chart-slot { display: flex; flex: 1; align-items: end; min-width: 0; }
+.activity-bar { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--accent); }
+.activity-bar.h0 { height: 0; }
+.activity-bar.h10 { height: 10%; }
+.activity-bar.h20 { height: 20%; }
+.activity-bar.h30 { height: 30%; }
+.activity-bar.h40 { height: 40%; }
+.activity-bar.h50 { height: 50%; }
+.activity-bar.h60 { height: 60%; }
+.activity-bar.h70 { height: 70%; }
+.activity-bar.h80 { height: 80%; }
+.activity-bar.h90 { height: 90%; }
+.activity-bar.h100 { height: 100%; }
+.report-details { margin-top: 20px; }
+.report-details summary { cursor: pointer; color: var(--accent-text); }
+.admin-tabs { flex-wrap: wrap; }
+.admin-tabs a { flex-shrink: 0; }
+.report-events time { white-space: nowrap; }
+@media (max-width: 559px) {
+  .report-events, .report-events tbody { display: block; }
+  .report-events thead { display: none; }
+  .report-events tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .report-events tr:last-child { border-bottom: 0; }
+  .report-events th, .report-events td { display: block; padding: 0; border: 0; }
+  .report-events td:first-child, .report-events td:last-child { grid-column: 1 / -1; }
+  .report-events td:first-child { color: var(--text-muted); font-size: 0.75rem; }
+  .report-events td:last-child { color: var(--text-muted); font-size: 0.875rem; }
+}
+
 .sharing-card.has-alerts {
   border-color: var(--danger-line);
 }

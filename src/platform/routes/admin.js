@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { challenges } from "../challenges.js";
 import { progress, standings, logAdminAction } from "../db.js";
+import { mountMonitoring } from "./monitoring.js";
 import {
   getSettings,
   saveSettings,
@@ -23,6 +24,7 @@ const NOTICES = {
   demoted: "Admin access removed.",
   deleted: "Account deleted.",
   saved: "Settings saved.",
+  "signed-out": "All platform sessions ended. The player can sign in again.",
   "alert-sent": "Test alert sent. Check your chat channel.",
 };
 
@@ -45,6 +47,7 @@ export function adminRoutes({
     id ||
     "Unknown";
   const notice = (req) => NOTICES[req.query.done] || "";
+  mountMonitoring(router, { db, now, catalogue: [...challenges, ...lab], titleOf, context, send });
   const log = (res, action, detail) =>
     logAdminAction(db, res.locals.user.id, action, detail, now());
   const latestSharedId = () =>
@@ -214,14 +217,6 @@ export function adminRoutes({
     const scores = new Map(
       standings(db, "core", { includeHidden: true }).map((row) => [row.id, row]),
     );
-    const lastSeen = new Map(
-      db
-        .prepare(
-          "SELECT user_id, MAX(submitted_at) AS at FROM submissions GROUP BY user_id",
-        )
-        .all()
-        .map((row) => [row.user_id, row.at]),
-    );
     const users = db
       .prepare(
         `SELECT * FROM users WHERE ? = '' OR instr(lower(username), lower(?)) > 0
@@ -239,7 +234,7 @@ export function adminRoutes({
           score: scores.get(u.id)?.score ?? 0,
           captured: scores.get(u.id)?.captured ?? 0,
           rank: rank.get(u.id) || null,
-          lastSeen: lastSeen.get(u.id) || null,
+          lastSeen: u.last_seen_at,
         })),
       }),
     );
@@ -265,6 +260,7 @@ export function adminRoutes({
       adminPlayer(context(res), {
         u,
         isSelf: res.locals.isSelf,
+        sessions: db.prepare("SELECT created_at, expires_at FROM sessions WHERE user_id = ? AND expires_at > ? ORDER BY created_at DESC").all(u.id, now()),
         notice: notice(req),
         error: req.query.error === "self" ? "You can’t do that to your own account." : "",
         score: state.score,
@@ -313,6 +309,18 @@ export function adminRoutes({
     db.prepare("DELETE FROM sessions WHERE user_id = ?").run(u.id);
     log(res, "suspend", u.username);
     res.redirect(303, `${back}?done=suspended`);
+  });
+  action("signout", (req, res, u, back) => {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const result = db.prepare("DELETE FROM sessions WHERE user_id = ?").run(u.id);
+      log(res, "sign out", `${u.username}: ${result.changes} platform sessions ended`);
+      db.exec("COMMIT");
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
+    res.redirect(303, `${back}?done=signed-out`);
   });
   action("restore", (req, res, u, back) => {
     db.prepare("UPDATE users SET banned_at = NULL WHERE id = ?").run(u.id);
@@ -402,6 +410,7 @@ export function adminRoutes({
     const b = req.body;
     const values = {
       registrationOpen: b.registrationOpen === "1",
+      submissionsPaused: b.submissionsPaused === "1",
       startsAt: parseUtcInput(b.startsAt),
       endsAt: parseUtcInput(b.endsAt),
       freezeAt: parseUtcInput(b.freezeAt),
@@ -437,8 +446,12 @@ export function adminRoutes({
         }),
         400,
       );
+    const before = getSettings(db);
     saveSettings(db, values);
-    log(res, "settings", "Updated competition settings");
+    const changes = Object.keys(values).filter(key => before[key] !== values[key]);
+    log(res, "settings", changes.length
+      ? changes.map(key => `${key}: ${JSON.stringify(before[key])} → ${JSON.stringify(values[key])}`).join("; ")
+      : "Saved competition settings (no changes)");
     res.redirect(303, "/admin/settings?done=saved");
   });
   return router;

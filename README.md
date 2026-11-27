@@ -1,90 +1,213 @@
+<div align="center">
+
 # PathHunt
 
-A hands-on web security CTF. Investigate ten deliberately insecure pages, capture their flags, and uncover a map of the target’s paths. Learn source inspection, encodings, crawler reconnaissance, directory guessing, HTTP headers, cookies, APIs, client-side authentication and fragment reassembly.
+**Look beneath the page. Follow the evidence. Capture the flag.**
 
-The platform is a separate, authenticated application. Accounts, sessions, flag verification, hints, scoring and progress live on the server. **Every player gets their own flags**, so a copied flag never scores and is reported to admins.
+A web security CTF with ten guided challenges, personal flags, a growing site map, and competition tools for organizers.
+
+<p>
+  <img src="https://img.shields.io/badge/Node.js-24%2B-2dd4bf?style=flat-square" alt="Node.js 24 or newer" />
+  <img src="https://img.shields.io/badge/Express-5-94a3b8?style=flat-square" alt="Express 5" />
+  <img src="https://img.shields.io/badge/Storage-SQLite-94a3b8?style=flat-square" alt="SQLite storage" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2dd4bf?style=flat-square" alt="MIT License" /></a>
+</p>
+
+<p>
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#admin-panel">Admin panel</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#deployment">Deployment</a>
+</p>
+
+</div>
+
+---
+
+PathHunt separates the authenticated scoring platform from a deliberately insecure practice site. Players inspect browser-visible resources, submit their own flags, and uncover the target's paths as they progress. Organizers manage access, monitor activity, and control the competition from an admin panel.
+
+The core track runs with **Node.js and npm**. SQLite is built into Node; no separate database service, Docker installation, or frontend build is required.
+
+## Contents
+
+- [Features](#features)
+- [Quick start](#quick-start)
+- [Admin panel](#admin-panel)
+- [Gameplay and challenges](#gameplay-and-challenges)
+- [Screenshots](#screenshots)
+- [Configuration](#configuration)
+- [Development and testing](#development-and-testing)
+- [Architecture](#architecture)
+- [Deployment](#deployment)
+- [Data and backups](#data-and-backups)
+- [Optional Juice Shop lab](#optional-juice-shop-lab)
+- [Security and accessibility](#security-and-accessibility)
+- [Troubleshooting](#troubleshooting)
+- [License](#license)
+
+## Features
+
+| For players | For organizers |
+| --- | --- |
+| Ten challenges from source inspection to fragment reassembly | Competition schedules, registration controls, and announcements |
+| Personal core flags and server-verified scoring | Flag-sharing detection and optional chat alerts |
+| Progressive unlocks or open exploration | Player suspension, role management, and session revocation |
+| Paid hints, progress tracking, and an expanding site map | Analytics, activity filters, audit logs, and CSV reports |
+| Separate core and optional lab scoreboards | Scoreboard freezes and submission pause/resume |
+| Responsive layouts, dark/light themes, and local fonts | A persistent database with online backups |
 
 ## Quick start
 
-Use **Node.js 24 or newer** and npm 11. No database service, compiler or Docker installation is needed for the core track.
+### 1. Install and run
 
-```powershell
-npm install
+Install **Node.js 24 or newer** and npm, then clone or download this repository. From the project directory:
+
+```sh
+npm ci
 npm start
 ```
 
-Open **http://localhost:3000**, create an account and start your survey. The challenge site runs at **http://127.0.0.1:4000**. Use the hostname shown for each app; substituting one for the other is rejected. Stop with Ctrl+C.
-
-```powershell
-npm test                 # Integration, security and automated solver tests
-npm run dev              # Restart the servers when source files change
-npm run test:browser     # Optional local Chromium/Edge/Chrome UI checks
-npm run admin -- grant <username>   # Make an account an admin (also: revoke, list)
-npm run backup           # Consistent database copy in data/backups/, safe while running
-```
-
-`test:browser` uses a temporary browser profile, ephemeral app ports and an in-memory database. It requires an installed Chromium-family browser; set `BROWSER_EXECUTABLE` to its full path if it is not detected. It checks 360px and 1440px in light and dark, saves screenshots and a report in ignored `artifacts/browser/`, and exercises normal forms and JavaScript enhancements. It uses Node’s WebSocket support and adds no browser automation dependencies.
-
-## Architecture
-
-One Node process launches two Express 5 applications. Both bind to `127.0.0.1` by default.
-
-| Application | Default origin | Responsibilities |
+| Application | Local address | Purpose |
 | --- | --- | --- |
-| Platform | `http://localhost:3000` | Accounts, briefings, hints, submissions, field map, scoreboard |
-| Target | `http://127.0.0.1:4000` | Deliberately insecure challenge pages and resources |
+| Platform | [localhost:3000](http://localhost:3000) | Registration, challenges, submissions, scoreboards, and administration |
+| Practice site | [127.0.0.1:4000](http://127.0.0.1:4000) | Challenge pages and resources |
 
-**Cookies are scoped by hostname, not port.** The distinct hostnames keep the target’s editable `role` cookie away from platform sessions. Both apps reject the wrong hostname. Do not place them under the same hostname. A configured reverse proxy must preserve the expected Host header; forwarded IP headers are not trusted.
+> [!IMPORTANT]
+> Use the exact hostname shown for each application. `localhost` and `127.0.0.1` intentionally separate their cookies; changing only the port does not provide that separation.
 
-SQLite uses Node’s built-in `node:sqlite` `DatabaseSync` API. The schema is versioned through `PRAGMA user_version`. `data/pathhunt.db` contains users, hashed session tokens, solves, hint purchases and submission audit records. Anonymous sessions have a nullable user ID so registration and login forms can use synchronizer CSRF tokens too. Expired sessions are cleaned on requests.
+### 2. Start playing
 
-The catalogue lives in `src/platform/challenges.js`. Score is calculated as captured challenge points minus purchased hint costs. There is no stored score counter. Unique composite keys make solves and hint purchases idempotent. A hint costs 10% or 25% of its challenge’s points, **rounded to the nearest integer**. Hints are charged independently and scores may be negative. Catalogue edits do not retroactively change recorded awards or purchases.
+1. Create an account on the platform.
+2. Open a challenge from your dashboard.
+3. Use **Open practice site** to establish your personal practice-site identity.
+4. Investigate the page, find your flag, and submit it on the platform.
 
-Scoreboards rank by score, then the earliest last solve. For equal scores, users without solves follow those with solves; remaining ties follow account creation time and ID. One helper derives named survey ranks from the fraction of challenges completed. The next challenge is always the first unsolved entry.
+The first startup creates the database and an installation key in `data/`. Stop the server with **Ctrl+C**.
 
-```text
-server.js                      Entry point and startServers/listen exports
-src/config.js                  Validated environment configuration
-src/lib/                       Escaping, flags, passwords, tokens, rate limiter
-src/platform/db.js             Schema migration and derived scores
-src/platform/challenges.js     Catalogue and unlock/rank rules
-src/platform/app.js            Platform factory and security middleware
-src/platform/routes/           Authentication, challenge and lab routes
-src/platform/views/            Escaped, server-rendered HTML
-src/platform/lab.js            Optional Juice Shop import and verification
-src/challenges/app.js          Target factory and dynamic challenge resources
-src/challenges/pages/          Target page layout
-public/css/                    Design tokens (light-dark), components, responsive layouts
-public/js/                     Theme toggle, enhanced flag submission, copy address
-scripts/                       Reset, lab import and optional browser QA
-test/                          Integration and automated solver tests
+### 3. Create the first admin
+
+Register a normal account first. In a second terminal, from the project directory, replace `your_username` with that account's username:
+
+```sh
+npm run admin -- grant your_username
 ```
 
-`createPlatformApp({ db, config, secret, lab?, now? })` and `createChallengeApp({ config, secret })` return Express apps without opening listeners. Tests start them on port `0` with an in-memory database and controllable clocks. Production uses an on-disk database and a random installation key.
+Sign in and open [localhost:3000/admin](http://localhost:3000/admin). The first admin is granted from the command line; existing admins can manage other accounts' roles through the panel.
+
+```sh
+npm run admin -- list
+npm run admin -- revoke your_username
+```
+
+If the server uses a custom `DATA_DIR`, set the same value when running admin or backup commands.
+
+## Admin panel
+
+Signed-in admins see an **Admin** link in the navigation. Admin accounts are hidden from public standings.
+
+| Section | What you can do |
+| --- | --- |
+| **Overview** | Review competition status, player totals, recent submissions, challenge solve rates, first blood, flag-sharing alerts, and a live top five. |
+| **Analytics** | Compare the last 24 hours, 7 days, or 30 days: submission trends, accuracy, captures, hint use, shared flags, and challenge performance. Export challenge statistics as CSV. |
+| **Activity** | Filter registrations, correct/incorrect submissions, shared-flag attempts, and hint purchases by username, event, and time range. |
+| **Players** | Search accounts; inspect progress, last activity, and sign-in sessions; sign out, suspend, restore, promote, demote, reset, or delete another account. |
+| **Submissions** | Inspect the latest 200 attempts, filtered by player, challenge, and result. Submitted flag text is not stored. |
+| **Audit log** | Search organizer actions and inspect before/after values for settings changes. Download matching records as CSV. |
+| **Settings** | Control registration, start/end times, scoreboard freezing, announcements, and submission pausing. Test configured chat alerts. |
+
+### Competition controls
+
+- **Schedule:** admin time inputs use UTC. Before the start, player challenge access and the practice site are closed. After the end, player flag submissions and hint purchases close.
+- **Pause submissions:** temporarily stop player flag submissions and hint purchases in both tracks. Browsing and practice access remain available. Pausing does not extend the scheduled end time.
+- **Freeze standings:** hold the public scoreboard at a selected time. The admin overview retains live standings; clear the freeze to reveal final results.
+- **Sign out a player:** revoke all of their platform sessions while keeping their password and progress. The separate practice-site identity cookie is not revoked.
+
+Admins can test platform challenges and submissions outside the competition window and while submissions are paused. The practice site still respects its scheduled opening time. Account actions cannot target the acting admin's own account; another admin must perform them.
+
+### Reading activity reports
+
+Analytics excludes admin testing and includes suspended players' historical activity. The Activity page includes admin testing. **Refresh** updates the reports; Activity and Audit log show 50 records per page, with CSV exports capped at the newest 10,000 matching records.
+
+“Active in last 5m” means recent authenticated platform page activity with a valid session. Activity timestamps update at most once a minute; background progress and alert polling do not keep an idle browser active. An unexpired session alone does not mean someone is online. Existing accounts show **Not recorded** until activity is first observed.
+
+Activity is derived from account, submission, and hint records. Deleting an account or resetting its hints removes the corresponding activity entries. Reports never expose passwords, session tokens, or submitted flag text.
+
+### Flag-sharing alerts
+
+Core flags are personal. Submitting another player's flag is rejected and recorded with both account names. Admins receive:
+
+- A badge on **Admin** and a pop-up on open platform pages, checked every 20 seconds and when the tab regains focus.
+- Optional desktop notifications, enabled under **Admin → Overview**.
+- Optional Discord/Slack webhook alerts through `ALERT_WEBHOOK_URL`, tested under **Admin → Settings**.
+
+Reviewing the overview or shared-flag submissions clears that admin's badge. Repeated copies of the same flag by the same player trigger at most one webhook alert per 10 minutes; webhook delivery is capped at 20 messages per minute. Alert messages contain no flags.
+
+## Gameplay and challenges
+
+The core track contains **10 challenges worth 1,800 points before hint costs**.
+
+| # | Challenge | Difficulty | Points |
+| --- | --- | --- | ---: |
+| 01 | HTML source | Beginner | 100 |
+| 02 | CSS leak | Beginner | 100 |
+| 03 | Base64 JavaScript | Intermediate | 150 |
+| 04 | Robots recon | Intermediate | 150 |
+| 05 | Directory guessing | Intermediate | 150 |
+| 06 | HTTP headers | Intermediate | 200 |
+| 07 | Cookie tampering | Intermediate | 200 |
+| 08 | Hidden API | Intermediate | 200 |
+| 09 | Client-side login | Advanced | 250 |
+| 10 | Fragment reassembly | Advanced | 300 |
+
+**Progression:** `UNLOCK_MODE=sequential` opens each challenge after its predecessor is solved. `UNLOCK_MODE=open` allows any order. Locked platform entries hide paths, briefings, categories, and hints; the practice site's resources remain independently discoverable.
+
+**Scoring:** captured points minus purchased hints. The two hints cost 10% and 25% of challenge points, each rounded to the nearest integer. Hints are charged independently, so scores can be negative. Repeated correct submissions do not award additional points.
+
+**Ranking:** higher score wins; ties use the earliest last solve, then account creation time and ID. Players without solves follow solved players on equal scores. Admins and suspended players are excluded from public standings.
+
+## Screenshots
+
+Previews use demonstration accounts from the browser checks. Click an image to view it at full size.
+
+<table>
+  <tr>
+    <th width="50%">Player dashboard</th>
+    <th width="50%">Admin analytics</th>
+  </tr>
+  <tr>
+    <td valign="top"><a href="docs/images/dashboard-dark.png"><img src="docs/images/dashboard-dark.png" alt="Dark player dashboard with capture progress, challenge timeline, and discovered site map" width="100%" /></a></td>
+    <td valign="top"><a href="docs/images/admin-analytics-dark.png"><img src="docs/images/admin-analytics-dark.png" alt="Dark admin analytics with activity totals, submission chart, and challenge statistics" width="100%" /></a></td>
+  </tr>
+</table>
+
+Run `npm run test:browser` to regenerate the full screenshot set in `artifacts/browser/`. That directory is ignored by Git; the selected previews above live in `docs/images/`.
 
 ## Configuration
 
-Set environment variables before starting Node. `.env` files are **not loaded automatically**.
+Set environment variables before starting the process. **`.env` files are not loaded automatically.** The production service reads its configured environment file through systemd.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `HOST` | `127.0.0.1` | Bind address for both apps |
-| `ALERT_WEBHOOK_URL` | Unset | Optional Discord or Slack webhook for organizer alerts about flag sharing. Must be HTTPS (plain HTTP only for loopback). Keep it secret. |
-| `TRUST_PROXY` | Off | Set when behind a reverse proxy so rate limits see each visitor’s IP: `loopback` (proxy on the same server), a hop count such as `1`, or proxy addresses/CIDRs. `true` is refused because it would let visitors spoof their IP. |
-| `PLATFORM_PORT` | `3000` | Platform listener port |
-| `CHALLENGE_PORT` | `4000` | Target listener port |
-| `PLATFORM_URL` | `http://localhost:<PLATFORM_PORT>` | Platform origin and expected hostname |
-| `CHALLENGE_URL` | `http://127.0.0.1:<CHALLENGE_PORT>` | Target origin and expected hostname |
-| `UNLOCK_MODE` | `sequential` | `sequential` or `open` |
-| `DATA_DIR` | `data/` | Database, key and lab-import directory, relative to repo root |
-| `PATHHUNT_SECRET` | `data/instance.key` | Optional explicit instance secret; use a long random value |
-| `LAB_URL` | Unset | Opt-in loopback Juice Shop origin, e.g. `http://127.0.0.1:3001` |
-| `LAB_CTF_KEY` | Unset | Same secret as Juice Shop’s `CTF_KEY` |
-| `BROWSER_EXECUTABLE` | Auto-detected | Browser executable for optional UI checks |
+| `HOST` | `127.0.0.1` | Bind address for both apps. |
+| `PLATFORM_PORT` | `3000` | Platform listener port. |
+| `CHALLENGE_PORT` | `4000` | Practice-site listener port. |
+| `PLATFORM_URL` | `http://localhost:<PLATFORM_PORT>` | Public platform origin and expected hostname. |
+| `CHALLENGE_URL` | `http://127.0.0.1:<CHALLENGE_PORT>` | Public practice-site origin; must use a different hostname. |
+| `TRUST_PROXY` | Off | Trusted proxy addresses/CIDRs, a hop count, or `loopback`. `true` is rejected. |
+| `UNLOCK_MODE` | `sequential` | `sequential` or `open`. |
+| `DATA_DIR` | `data/` | Storage location, resolved relative to the repository root. |
+| `PATHHUNT_SECRET` | Generated `data/instance.key` | Override the installation key with a stable, private value. |
+| `ALERT_WEBHOOK_URL` | Unset | Optional organizer chat alerts. HTTPS is required except for loopback testing. |
+| `LAB_URL` | Unset | Optional Juice Shop loopback origin, such as `http://127.0.0.1:3001`. |
+| `LAB_CTF_KEY` | Unset | The same private value as Juice Shop's `CTF_KEY`. |
+| `BROWSER_EXECUTABLE` | Auto-detected | Chromium, Edge, or Chrome executable for browser checks. |
 
-Origins must be HTTP(S) URLs without a path, credentials, query or fragment. HTTPS URLs assume TLS terminates at a reverse proxy in front of the app; Node’s listeners serve HTTP. An HTTPS `PLATFORM_URL` enables Secure session cookies. Custom local hostnames must resolve to the bind address and remain different across apps.
+Origins must be HTTP(S) URLs without credentials, paths, queries, or fragments. HTTPS origins assume TLS terminates at a reverse proxy; Node's listeners serve HTTP. An HTTPS platform origin enables Secure session cookies. Custom hostnames must resolve to the listening host.
 
-PowerShell example:
+<details>
+<summary><strong>Example: open progression on custom local ports</strong></summary>
+
+PowerShell:
 
 ```powershell
 $env:UNLOCK_MODE = 'open'
@@ -93,127 +216,221 @@ $env:CHALLENGE_PORT = '4100'
 npm start
 ```
 
-Sequential mode unlocks each challenge after its predecessor is solved. Locked entries expose only their number, title and points; their paths, briefings, categories and hints do not appear in platform HTML or JSON. The target is intentionally discoverable, so players can explore its resources independently. The platform enforces unlocks when accepting flags or purchasing hints.
+Bash:
 
-## Hosting a competition
+```bash
+UNLOCK_MODE=open PLATFORM_PORT=3100 CHALLENGE_PORT=4100 npm start
+```
 
-PathHunt runs as one Node process behind a reverse proxy that handles HTTPS. These steps use a Linux server, [Caddy](https://caddyserver.com) for automatic certificates and systemd to keep it running. Ready-made files are in [`deploy/`](deploy/).
+These examples use derived local URLs. If you also set explicit `PLATFORM_URL` or `CHALLENGE_URL` values, update those to match.
 
-1. **DNS.** Point two hostnames at the server, for example `pathhunt.example.com` (platform) and `practice.example.com` (practice site). They must differ: cookies are scoped by hostname, which keeps players’ sessions away from the deliberately insecure practice site. Separate registrable domains are stronger still, but two subdomains work.
-2. **Install.** Install Node.js 24 or newer, then:
+</details>
+
+## Development and testing
+
+| Command | Purpose |
+| --- | --- |
+| `npm start` | Start both applications. |
+| `npm run dev` | Start with Node's source-file watcher. |
+| `npm test` | Run integration, security, persistence, monitoring, and challenge-solver tests. |
+| `npm run test:browser` | Exercise real browser flows and responsive layouts. |
+| `npm run admin -- list` | List admin accounts. |
+| `npm run backup` | Create a consistent database snapshot. |
+| `npm run lab:import` | Import configured Juice Shop challenge metadata. |
+| `npm run reset` | Delete local installation data and generate a new key; see [resetting data](#resetting-data). |
+
+Browser checks use an installed Chromium-family browser, a temporary profile, ephemeral ports, and an in-memory database. They cover 360px and 1440px layouts in light and dark themes, authentication, forms with and without JavaScript, submissions, hints, theme persistence, admin pages, and cookie isolation. Screenshots and a JSON report are written to `artifacts/browser/`; no browser automation dependency or browser download is required.
+
+### Adding a core challenge
+
+1. Append a definition to [`src/platform/challenges.js`](src/platform/challenges.js): stable slug, title, category, difficulty, points, target path, briefing, two hints, and map nodes. IDs follow catalogue order; do not reorder or reuse IDs on a populated installation.
+2. Add practice-site routes in [`src/challenges/app.js`](src/challenges/app.js). Generate the visiting player's flag at request time using the existing `flag(res, id)` helper.
+3. Add a solver to [`test/solvers.test.js`](test/solvers.test.js) that inspects the same resources a player would use. Cover new trust boundaries and unintended flag exposure.
+4. Run the automated and browser checks, then update the curriculum documentation. Completion counts and rank thresholds follow catalogue length.
+
+Templates use the escaping `html` tagged template in [`src/lib/html.js`](src/lib/html.js), including nested templates and arrays. Keep platform scripts external, update text nodes instead of `innerHTML`, and avoid interpolating untrusted values into JavaScript or CSS. Catalogue changes do not retroactively alter stored point awards or hint costs.
+
+## Architecture
+
+One Node process starts two Express applications. Both bind to loopback by default and share the installation's database and key.
+
+```mermaid
+flowchart LR
+    Player[Player browser] --> Platform["Platform · localhost:3000"]
+    Player --> Practice["Practice site · 127.0.0.1:4000"]
+    Admin[Organizer browser] --> Platform
+    Platform --> DB[(SQLite)]
+    Practice --> DB
+    Platform -. signed player entry link .-> Practice
+```
+
+The platform handles authentication, scoring, hints, competition controls, and reporting. The practice site renders deliberately insecure learning resources using a separate signed identity cookie. Both validate the expected hostname. Forwarded client IPs are ignored unless `TRUST_PROXY` explicitly trusts the proxy.
+
+<details>
+<summary><strong>Repository map and storage details</strong></summary>
+
+```text
+server.js                       Starts and stops both applications
+src/config.js                   Validated environment configuration
+src/lib/                        Escaping, authentication primitives, assets, rate limits
+src/platform/app.js             Platform middleware and route composition
+src/platform/db.js              SQLite migrations, progress, and standings
+src/platform/challenges.js      Core challenge catalogue and unlock rules
+src/platform/monitoring.js      Analytics, activity, audit queries, and CSV formatting
+src/platform/settings.js        Competition settings and scheduling
+src/platform/alerts.js          Optional organizer webhook alerts
+src/platform/lab.js             Juice Shop import and code verification
+src/platform/routes/           Authentication, challenges, lab, and admin endpoints
+src/platform/views/            Server-rendered platform and admin pages
+src/challenges/                 Practice-site routes and layout
+public/                        Shared styles, themes, and browser enhancements
+scripts/                       Admin CLI, backups, reset, lab import, browser checks
+test/                          Integration, security, migration, and solver tests
+deploy/                        Caddy, systemd, and environment examples
+docs/images/                   Selected README screenshots
+```
+
+SQLite uses Node's built-in `DatabaseSync` API with versioned migrations. Scores are derived from solve and hint records rather than a mutable score counter. Unique keys make captures and hint purchases idempotent. The database stores hashed session tokens, account state, competition settings, submission history, and admin actions.
+
+App factories return Express applications without opening listeners, allowing tests to use isolated databases and controllable clocks. Database upgrades run automatically on startup and preserve existing accounts and scores.
+
+</details>
+
+## Deployment
+
+The supplied deployment uses one Node process behind Caddy with HTTPS and systemd. Start from [`deploy/pathhunt.env.example`](deploy/pathhunt.env.example), [`deploy/pathhunt.service`](deploy/pathhunt.service), and [`deploy/Caddyfile`](deploy/Caddyfile).
+
+1. **Prepare the host.** Install Node.js 24+, npm, and Caddy on a Linux server. Point two different hostnames at it, such as `pathhunt.example.com` and `practice.example.com`.
+2. **Install the app.** Create a `pathhunt` service user, place this repository at `/opt/pathhunt`, run `npm ci --omit=dev` there, and give that user write access to `/opt/pathhunt/data`.
+3. **Configure origins.** Copy the environment example to `/etc/pathhunt.env`, set both HTTPS origins, keep `HOST=127.0.0.1`, and use `TRUST_PROXY=loopback` when Caddy runs on the same host. Restrict access to the environment file with `sudo chmod 600 /etc/pathhunt.env`.
+4. **Start the service.** Install the service file, confirm its Node executable path, then run:
+
    ```bash
-   sudo useradd --system --home /opt/pathhunt pathhunt
-   sudo git clone <your-repo-url> /opt/pathhunt && cd /opt/pathhunt
-   sudo npm ci --omit=dev
-   sudo mkdir -p data && sudo chown -R pathhunt:pathhunt data
+   sudo cp deploy/pathhunt.service /etc/systemd/system/pathhunt.service
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now pathhunt
+   sudo journalctl -u pathhunt -f
    ```
-3. **Configure.** `sudo cp deploy/pathhunt.env.example /etc/pathhunt.env`, set your two URLs, keep `TRUST_PROXY=loopback`, then `sudo chmod 600 /etc/pathhunt.env`.
-4. **Run.** `sudo cp deploy/pathhunt.service /etc/systemd/system/` and `sudo systemctl enable --now pathhunt`. Check `journalctl -u pathhunt -f`; the startup lines print both URLs and the proxy setting.
-5. **HTTPS.** Put your hostnames in [`deploy/Caddyfile`](deploy/Caddyfile), copy it to `/etc/caddy/Caddyfile` and `sudo systemctl reload caddy`. With `https://` URLs, PathHunt marks session cookies Secure and sends HSTS.
-6. **First admin.** Create your account on the site, then on the server run `cd /opt/pathhunt && sudo -u pathhunt node scripts/admin.js grant <your-username>`. Admins can only be created from the command line.
-7. **Set up the event** in **Admin → Settings**: start and end times (UTC), an optional scoreboard freeze, and whether registration is open.
-8. **Monitor.** `GET /healthz` returns `ok` for uptime checks. Back up during the event with `sudo -u pathhunt node scripts/backup.js` (for example from cron every 15 minutes) and keep `data/instance.key` with your backups.
 
-Before the event, solve every challenge once with an admin account (admins bypass the competition window and are hidden from the scoreboard), and check both hostnames load over HTTPS.
+5. **Enable HTTPS.** Replace the example hostnames in the Caddyfile, install it as `/etc/caddy/Caddyfile`, and reload Caddy. Keep the Node listeners private; the proxy must preserve the expected Host header.
+6. **Create your admin.** Register on the public platform, then from `/opt/pathhunt` run `sudo -u pathhunt node scripts/admin.js grant your_username`. Use the server's `DATA_DIR` if customized.
+7. **Prepare the competition.** Configure schedules, registration, and alerts in Admin. Verify both origins and test the challenge flow before setting a future opening time.
+8. **Monitor and back up.** The platform's `GET /healthz` returns `ok`. Use the [backup command](#data-and-backups) during the event and retain the matching installation key.
 
-### Admin panel
+> [!NOTE]
+> The service file permits writes only to `/opt/pathhunt/data`. If you change `DATA_DIR`, update the service's `ReadWritePaths` and directory ownership too. CLI commands do not automatically read `/etc/pathhunt.env`.
 
-Signed-in admins get an **Admin** link in the navigation.
+Distinct hostnames are required because cookies are scoped by hostname, not port. Separate registrable domains offer stronger isolation than sibling subdomains. Run one PathHunt process: in-memory authentication limits are not coordinated across workers.
 
-- **Overview:** competition status, players, active players in the last hour, captures, 24-hour submissions and accuracy, per-challenge solve rate, attempts, hints and **first blood**, a live top five (live even while the public board is frozen) and recent admin actions.
-- **Players:** search accounts, then **suspend** (signs them out, blocks sign-in and hides them from the board), **restore**, **reset progress**, **make or remove admin**, or **delete** an account. You can’t do these to your own account, and every action is logged.
-- **Submissions:** the latest 200 flag attempts, filterable by player, challenge and result. Submitted text is never stored, only whether it was correct.
-- **Settings:** open or close registration, set the start and end times, freeze the scoreboard and show an announcement banner to signed-in players.
+## Data and backups
 
-**Flag-sharing alerts.** When a player submits another player's flag, every admin is notified:
+| Location | Contents |
+| --- | --- |
+| `data/pathhunt.db` | Accounts, sessions, progress, hint purchases, submissions, settings, and admin history. |
+| `data/instance.key` | Generated installation secret, unless overridden by `PATHHUNT_SECRET`. |
+| `data/lab-challenges.json` | Optional cached Juice Shop challenge metadata. |
+| `data/backups/` | Default destination for database snapshots. |
 
-- a red badge with the number of new incidents on the **Admin** link, cleared when that admin opens the overview or the shared-flag submissions;
-- a pop-up on any PathHunt page an admin has open (checked every 20 seconds and whenever the tab regains focus), with a **Review** link;
-- optional desktop notifications: **Admin → Overview → Turn on desktop alerts** (per browser);
-- optional chat messages in Discord or Slack via `ALERT_WEBHOOK_URL`, even when nobody has PathHunt open. Retries of the same copied flag alert once per 10 minutes, at most 20 messages a minute, and messages never contain flags. **Admin → Settings → Send test alert** checks delivery.
+Create a consistent database snapshot **while the server is running**:
 
-During the window: before the start, players can sign in but challenges, the progress API and the practice site are closed. After the end, flags and hints close and the scoreboard shows the final standings. Clear the freeze time after the event to reveal live results.
+```sh
+npm run backup
+```
 
-## Data, flags and reset
+Choose a new output filename when needed:
 
-The first start creates a random `data/instance.key`. Core flags are **per player**: HMAC-SHA256, keyed with that secret, of the challenge slug and the player's account (id plus creation time, so a recycled id never inherits old flags), shortened to a ten-hex-character suffix. Flags are case-sensitive; submissions trim surrounding whitespace.
+```sh
+npm run backup -- ./backups/event-snapshot.db
+```
 
-### Per-player flags and the practice site
+The command refuses to overwrite an existing file. Keep the matching `instance.key` or configured `PATHHUNT_SECRET` with the snapshot, along with lab configuration if used. The database backup command does not copy those files. Stop the server before restoring data or making a manual filesystem copy of a live installation. Never publish the ignored `data/` directory.
 
-The practice site runs on its own hostname and never sees the platform session, so it learns who a player is from the **Open practice site** button: the link carries a signed entry token valid for two hours, which the practice site swaps for its own `ph_player` cookie (signed, HttpOnly, 30 days) and then removes from the address. Entry tokens and cookies use separate derived keys, so neither can stand in for the other. Visitors without a valid identity get a page asking them to open the challenge from their dashboard, and never see a flag. Players using `curl` or other tools send their `ph_player` cookie, which they can copy from the browser's developer tools.
+### Resetting data
 
-When a wrong submission matches another player's flag for that challenge, it is rejected with an explanation and recorded with both names. Admins see these under **Admin → Overview → Flag sharing**, in the submissions log (filter **Shared flag**) and on each player's page as "Used shared flags" and "Flags leaked". Comparisons use fixed-length digests and `timingSafeEqual`. Raw submissions and raw session tokens are not persisted.
+For an individual player, use the confirmed progress reset in Account or Admin. It clears captured flags and hint purchases in both tracks while retaining the account and submission history.
 
-Back up the database **and its matching key** while the server is stopped. If you use `PATHHUNT_SECRET`, back up that configuration too. Changing the key changes flags but does not clear existing scores. Never publish or statically serve the ignored `data/` directory.
+> [!WARNING]
+> A full reset deletes accounts, sessions, scores, admin settings, lab imports, and backups inside the repository's `data/` directory. Stop the server and keep any needed backup outside that directory first.
 
-Account settings offer a confirmed progress reset. It clears that user’s solves and hints in both tracks, retaining the account and submission audit records so reset cannot bypass rate limits.
-
-For a complete installation reset, **stop the server first**:
-
-```powershell
+```sh
 npm run reset
 npm start
 ```
 
-This removes repository `data/`, including accounts, sessions, progress and lab imports, and generates a new key. The script refuses custom data directories and symlinked data directories. Manage custom `DATA_DIR` backups and deletion manually. An existing `PATHHUNT_SECRET` overrides the new file; change or unset it to rotate active flags.
+The reset script supports only the repository's `data/` directory and refuses symlinked or custom data locations. It generates a new installation key. An existing `PATHHUNT_SECRET` still overrides that key; change or unset the variable if you intend to rotate flags.
 
-## Add a core challenge
+## Optional Juice Shop lab
 
-1. Append a definition in `src/platform/challenges.js`: stable slug, title, category, difficulty, points, target path, briefing, two hints and map nodes. IDs follow catalogue order; do not reorder or reuse existing IDs on a populated installation.
-2. Add target/resource routes to `src/challenges/app.js`. Inject the visiting player's flag at request time with `flag(res, id)`, which calls `flagFor(secret, slug, res.locals.player)`. Limit deliberate secret exposure to the intended technique. Never place flags, hashes or the instance key in public platform assets.
-3. Add a solver to `test/solvers.test.js` that reads the resources a player would inspect and submits the extracted flag. Test new trust boundaries and leak regressions.
-4. Run `npm test` and `npm run test:browser`. Update learning copy and documentation if the curriculum changes. Completion counts and rank thresholds use catalogue length.
+The core track is independent of Docker. The optional adapter imports challenge metadata from a separately running OWASP Juice Shop instance and verifies its CTF codes with a shared key. It maintains a separate lab score and scoreboard.
 
-Templates use the auto-escaping `html` tagged template in `src/lib/html.js`, supporting nested templates and arrays. All interpolated strings are escaped. Do not add raw-HTML escape hatches or interpolate untrusted values into JavaScript/CSS. Platform scripts are external and update text nodes rather than `innerHTML`.
+This adapter accepts one configured **loopback** target per PathHunt installation; it does not provision per-player instances. `LAB_URL` must also use a different hostname from `PLATFORM_URL`.
 
-## Optional lab: OWASP Juice Shop
+<details>
+<summary><strong>Configure a local Juice Shop lab with PowerShell</strong></summary>
 
-The core track works without Docker. For server-side exploitation practice, run an established training target separately. PathHunt imports Juice Shop’s challenge list and verifies its CTF codes using a shared key; it adds no exploitable server-side lessons to the platform.
-
-Follow the official [Juice Shop CTF guide](https://pwning.owasp-juice.shop/companion-guide/latest/part4/ctf.html). Use a current image release, review compatibility, and pin your event to an image tag or digest. Each participant should use their own Juice Shop instance. This adapter supports one configured local target per PathHunt installation.
-
-PowerShell example (Docker must already be installed):
+Docker must already be installed. Review the [Juice Shop CTF guide](https://pwning.owasp-juice.shop/companion-guide/latest/part4/ctf.html) for target setup. Replace `YOUR_PINNED_TAG` with the image version selected for your event.
 
 ```powershell
-# Generate a private key once and keep it for the lifetime of this lab.
 $labKey = node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
-docker run --rm --name pathhunt-juice-shop -p 127.0.0.1:3001:3000 -e NODE_ENV=ctf -e "CTF_KEY=$labKey" bkimminich/juice-shop
+$juiceImage = 'bkimminich/juice-shop:YOUR_PINNED_TAG'
+docker run --rm --name pathhunt-juice-shop -p 127.0.0.1:3001:3000 -e NODE_ENV=ctf -e "CTF_KEY=$labKey" $juiceImage
 ```
 
-In another PowerShell window, supply the same key:
+Keep the generated key private. In another terminal, supply that same value:
 
 ```powershell
 $env:LAB_URL = 'http://127.0.0.1:3001'
-$env:LAB_CTF_KEY = '<the same private key supplied to Docker>'
+$env:LAB_CTF_KEY = 'the same private key supplied to Docker'
 npm run lab:import
 npm start
 ```
 
-The importer reads `/api/Challenges` from the loopback origin, validates the list, and writes only metadata to `data/lab-challenges.json`. Redirects are rejected. It does not import solutions. Start Juice Shop before importing. PathHunt then starts from cached metadata even if the target is stopped. Reimport and restart PathHunt when changing the target version; keep version, exact challenge names and CTF key consistent during an event.
+The importer reads `/api/Challenges`, rejects redirects, validates the response, and saves metadata without solutions. Juice Shop must be running during import. PathHunt can subsequently start from the cache; reimport and restart after changing the target version.
 
-The Lab page has its own score and scoreboard. Points are `difficulty × 100`; core hints do not apply. Juice Shop CTF codes are HMAC-SHA1 of the **exact challenge name** using the shared key, matching the [upstream implementation](https://github.com/juice-shop/juice-shop/blob/master/lib/utils.ts). Verification is server-side and constant-time. Neither key nor expected codes enter the Lab page. Core and lab submissions share a per-user rate limit.
+</details>
 
-For exports to other scoring systems, the official [juice-shop-ctf-cli](https://github.com/juice-shop/juice-shop-ctf) supports other frameworks’ challenge/flag formats. PathHunt imports directly from the same challenge-list API. It does **not** parse CTFd/RootTheBox export archives or install that CLI as a dependency.
+Lab points are `difficulty × 100`; core hints do not apply. Verification uses HMAC-SHA1 of the exact challenge name and the shared CTF key. Keep the version, names, and key consistent during an event. Unlike core flags, lab codes are not personalized per player. Both tracks share the platform's per-user submission limit.
 
-Tests cover a known HMAC compatibility vector, metadata import fixtures and submissions. A live Docker/Juice Shop end-to-end run is not part of `npm test`.
+The adapter does not parse CTFd/RootTheBox archives or depend on the [Juice Shop CTF CLI](https://github.com/juice-shop/juice-shop-ctf). Automated tests cover import fixtures and code verification; a live Docker/Juice Shop run is not part of `npm test`.
 
 ## Security and accessibility
 
-- The practice site is insecure by design: it discloses flags through browser-visible resources and trusts a tamperable cookie in one lesson. Those lessons only ever reveal flags. When hosting, serve the platform and practice site on separate hostnames over HTTPS through a reverse proxy, and keep the Node listeners bound to `127.0.0.1` behind it.
-- Passwords use scrypt with independent random salts. Sessions use 32 random bytes; only SHA-256 token hashes are stored. Host-only cookies are HttpOnly and SameSite=Lax, expiring after seven days for authenticated users. Login and password changes rotate tokens; logout deletes them; password changes invalidate other sessions.
-- Every platform POST requires CSRF protection, including authentication. Login allows 10 attempts per minute per IP plus normalized username, with an extra IP cap. Flag limits use persistent audit rows: 10 submissions per minute per user across both tracks. Login limits are in-memory and reset on process restart.
-- Strict platform CSP disallows inline scripts/styles, embedding and external resources. Only explicit asset directories are served, with local fonts, `nosniff`, `same-origin` referrers and `no-store` responses.
-- Normal forms work without JavaScript. JavaScript adds live flag feedback and a remembered theme; without it, the default dark theme is used. Browser-based target lessons remain inspectable through linked source files even without script execution.
-- Semantic HTML, labelled inputs, visible keyboard focus, a skip link and live results support accessibility. Ambient motion (aurora drift, the floating layer stack, pulses) and the flag-planting animation are disabled under reduced-motion preferences.
+| Area | Implementation |
+| --- | --- |
+| Passwords | scrypt with independent random salts. |
+| Sessions | Random tokens stored as SHA-256 hashes; host-only, HttpOnly, SameSite=Lax cookies; authenticated sessions expire after seven days. |
+| Session rotation | Login and password changes rotate tokens; password changes invalidate other sessions; logout deletes the current session. |
+| Request protection | CSRF checks on every platform POST, hostname validation, strict CSP, `nosniff`, and `no-store` responses. |
+| Rate limits | Ten flag attempts per minute per user across both tracks, backed by persistent submissions; authentication limits use in-memory IP/account counters. |
+| Core flags | HMAC-SHA256 based on the installation key, challenge slug, and account identity. Comparisons use constant-time digest checks. |
+| Interface | Labelled controls, keyboard focus, a skip link, live result announcements, dark/light themes, and reduced-motion support. |
+| Progressive enhancement | Normal platform forms work without JavaScript; JavaScript adds live feedback, theme persistence, and other conveniences. |
 
-Not yet included: email password recovery and rate-limit coordination across multiple processes (run a single PathHunt process). The Juice Shop lab track uses Juice Shop's own flag codes, which are the same for every player.
+The practice site intentionally demonstrates insecure behavior through browser-visible resources and a tamperable cookie. Keep it separate from the platform when hosting. Its signed player-entry link is valid for two hours and establishes a separate 30-day HttpOnly practice cookie; the entry token is removed from the redirected URL.
 
-## Screenshots
+Flags are case-sensitive with surrounding submission whitespace trimmed. Raw submissions, raw session tokens, and the installation key are not exposed in admin reports or public platform assets. Fonts are served locally; platform scripts and styles are external.
 
-<!-- Replace with selected images after reviewing artifacts/browser/. -->
+Known limits: email password recovery and coordinated authentication rate limits across multiple processes are not implemented. The practice identity is independent of platform session revocation, and optional lab codes are shared across players using the same lab configuration.
 
-Screenshot placeholders: landing, dashboard with site map, challenge page, scoreboard, mobile and dark theme. Run `npm run test:browser` to regenerate screenshots.
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| `node:sqlite` is unavailable | Run `node --version` and use Node.js 24 or newer. |
+| “Wrong hostname” | Open the configured URL exactly. Use `localhost` for the default platform and `127.0.0.1` for the default practice site. |
+| Practice site asks you to open it from the dashboard | Follow **Open practice site** while signed in so it can establish your personal identity. |
+| “No account named …” when granting admin | Register that username first and run the command against the server's `DATA_DIR`. |
+| Many players hit the same login limit behind a proxy | Configure `TRUST_PROXY` for the actual proxy; use `loopback` for the supplied local Caddy setup. |
+| Environment changes have no effect | Set them in the process environment and restart. `.env` is not loaded automatically. |
+| Browser checks cannot find a browser | Install Chromium, Edge, or Chrome, or set `BROWSER_EXECUTABLE` to its executable path. |
+| Lab will not start | Start Juice Shop, use matching keys, run `npm run lab:import`, then restart PathHunt. |
 
 ## License
 
-Code remains under the [MIT License](LICENSE). The self-hosted Plus Jakarta Sans and JetBrains Mono fonts use the SIL Open Font License 1.1. Complete notices are in [licenses/Plus-Jakarta-Sans-OFL.txt](licenses/Plus-Jakarta-Sans-OFL.txt) and [licenses/JetBrains-Mono-OFL.txt](licenses/JetBrains-Mono-OFL.txt).
+PathHunt is released under the [MIT License](LICENSE).
+
+Self-hosted Plus Jakarta Sans and JetBrains Mono fonts use the SIL Open Font License 1.1. Their complete notices are included in [Plus-Jakarta-Sans-OFL.txt](licenses/Plus-Jakarta-Sans-OFL.txt) and [JetBrains-Mono-OFL.txt](licenses/JetBrains-Mono-OFL.txt).
+
+---
+
+<p align="center"><a href="#pathhunt">Back to top</a></p>

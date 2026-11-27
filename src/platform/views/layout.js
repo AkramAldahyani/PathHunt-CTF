@@ -31,6 +31,7 @@ export function layout(
     tone = "app",
     announcement = "",
     unreadAlerts = 0,
+    settings,
   } = {},
 ) {
   const nav = (href, label, key, extra = "") =>
@@ -41,7 +42,7 @@ export function layout(
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="color-scheme" content="dark light" />
-        <meta name="theme-color" content="#07080c" />
+        <meta name="theme-color" content="#0b1017" />
         <title>${title} | PathHunt</title>
         <link rel="stylesheet" href="/css/style.css" />
         <script src="/js/theme.js"></script>
@@ -70,6 +71,9 @@ export function layout(
         </header>
         ${announcement
           ? html`<div class="container"><p class="announcement" role="status">${icon("sparkles")}<span>${announcement}</span></p></div>`
+          : ""}
+        ${user && settings?.submissionsPaused
+          ? html`<div class="container"><p class="notice notice-phase" role="status">${icon("lock")}<span><strong>Submissions paused.</strong> Flag submissions and hint purchases are temporarily closed.${user.is_admin ? " Admin testing remains available." : " Your progress is saved."}</span></p></div>`
           : ""}
         <main id="main" tabindex="-1">${content}</main>
         ${user?.is_admin
