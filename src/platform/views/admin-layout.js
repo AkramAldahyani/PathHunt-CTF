@@ -1,5 +1,5 @@
 import { html } from "../../lib/html.js";
-import { backdrop, csrfField, themeToggle } from "./layout.js";
+import { avatar, backdrop, csrfField, themeToggle } from "./layout.js";
 import { icon, logoMark } from "./icons.js";
 
 const sections = [
@@ -42,7 +42,7 @@ export function adminLayout(title, content, context, active) {
                 ${sections.map(([href, label, key, glyph]) => html`<a class="admin-nav-link" href="${href}"${active === key ? html` aria-current="page"` : ""}${key === "overview" ? html` data-admin-alerts data-count="${unreadAlerts}"` : ""}>${icon(glyph)}<span>${label}</span>${key === "overview" ? html`<span class="nav-badge" data-alert-badge${unreadAlerts ? "" : html` hidden`}>${unreadAlerts}</span><span class="sr-only" data-alert-label>${unreadAlerts ? `, ${unreadAlerts} new flag-sharing alerts` : ""}</span>` : ""}</a>`)}
               </nav>
               <div class="admin-sidebar-account">
-                <div class="admin-identity"><span class="avatar avatar-sm" aria-hidden="true">${user.username.charAt(0).toUpperCase()}</span><div><strong>${user.username}</strong><span>Administrator</span></div></div>
+                <div class="admin-identity">${avatar(user.username, "sm")}<div><strong>${user.username}</strong><span>Administrator</span></div></div>
                 <a class="admin-nav-link" href="/account">${icon("key")}<span>Account settings</span>${icon("external")}</a>
                 <form method="post" action="/logout">${csrfField(session)}<button class="admin-nav-link admin-signout" type="submit">${icon("logout")}<span>Sign out</span></button></form>
               </div>

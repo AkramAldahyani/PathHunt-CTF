@@ -1,12 +1,11 @@
 import { html } from "../../lib/html.js";
-import { csrfField, timeTag, flagMark } from "./layout.js";
+import { avatar, csrfField, timeTag, flagMark } from "./layout.js";
 import { adminLayout } from "./admin-layout.js";
 import { icon } from "./icons.js";
 import { toUtcInput } from "../settings.js";
 
 const pad = (id) => String(id).padStart(2, "0");
 const fmt = (n) => Number(n).toLocaleString("en-US");
-const initial = (name) => String(name).charAt(0).toUpperCase();
 const when = (ms) => (ms ? timeTag(ms) : html`<span class="muted">Not recorded</span>`);
 
 const PHASES = {
@@ -161,7 +160,7 @@ export function adminScoreboard(context, { rows, track, frozenUntil, updatedAt }
       <div class="glass stat-tile"><span class="stat-label">Flags captured</span><strong>${fmt(rows.reduce((sum, r) => sum + r.captured, 0))}</strong><span class="stat-note">Across ranked players</span></div>
       <div class="glass stat-tile"><span class="stat-label">Leading score</span><strong>${rows.length ? fmt(rows[0].score) : "—"}</strong><span class="stat-note">${rows.length ? rows[0].username : "No ranked players yet"}</span></div>
     </div>
-    ${top.length ? html`<ol class="podium admin-score-podium" aria-label="Top players">${top.map((r, i) => html`<li class="glass podium-spot place-${i + 1}"><span class="podium-medal">${i + 1}</span><span class="avatar avatar-lg" aria-hidden="true">${initial(r.username)}</span><a class="podium-name" href="/admin/players/${r.id}">${r.username}</a><span class="podium-score">${fmt(r.score)}<small> pts</small></span><span class="podium-flags">${flagMark()}${r.captured} flags</span></li>`)}</ol>` : ""}
+    ${top.length ? html`<ol class="podium admin-score-podium" aria-label="Top players">${top.map((r, i) => html`<li class="glass podium-spot place-${i + 1}"><span class="podium-medal">${i + 1}</span>${avatar(r.username, "lg")}<a class="podium-name" href="/admin/players/${r.id}">${r.username}</a><span class="podium-score">${fmt(r.score)}<small> pts</small></span><span class="podium-flags">${flagMark()}${r.captured} flags</span></li>`)}</ol>` : ""}
     <div class="glass table-card admin-section"><table class="table"><caption class="sr-only">Live ${track === "lab" ? "lab" : "core"} standings</caption><thead><tr><th scope="col" class="col-rank">Rank</th><th scope="col">Player</th><th scope="col" class="col-num col-flags">Flags</th><th scope="col" class="col-num">Score</th><th scope="col" class="col-hide-sm">Last capture</th><th scope="col" class="col-hide-sm"><span class="sr-only">Manage player</span></th></tr></thead><tbody>${rows.length ? rows.map((r, i) => html`<tr><td class="col-rank"><span class="rank-badge${i < 3 ? ` rank-${i + 1}` : ""}">${i + 1}</span></td><th scope="row"><a class="player-name" href="/admin/players/${r.id}">${r.username}</a></th><td class="col-num col-flags">${r.captured}</td><td class="col-num"><strong>${fmt(r.score)}</strong></td><td class="col-hide-sm">${r.last_solve ? timeTag(r.last_solve) : "No captures"}</td><td class="col-action col-hide-sm"><a class="button button-ghost button-small" href="/admin/players/${r.id}">Manage<span class="sr-only"> ${r.username}</span></a></td></tr>`) : html`<tr><td colspan="6" class="table-empty">No ranked players yet. Registered players will appear here.</td></tr>`}</tbody></table></div>
     <p class="muted small table-note">Ties go to the earliest last capture. Players without captures follow those with captures; remaining ties follow sign-up order.</p>`);
 }
@@ -189,7 +188,7 @@ export function adminPlayers(context, { q, users, total, notice }) {
             ${users.length
               ? users.map(
                   (u) => html`<tr${u.banned_at ? html` class="is-muted"` : ""}>
-                    <th scope="row"><span class="player"><span class="avatar" aria-hidden="true">${initial(u.username)}</span><a class="player-name" href="/admin/players/${u.id}">${u.username}</a>${roleBadges(u)}</span></th>
+                    <th scope="row"><span class="player">${avatar(u.username)}<a class="player-name" href="/admin/players/${u.id}">${u.username}</a>${roleBadges(u)}</span></th>
                     <td class="col-num">${u.rank ? `#${u.rank}` : "—"}</td>
                     <td class="col-num col-flags">${u.captured}</td>
                     <td class="col-num"><strong>${fmt(u.score)}</strong></td>
@@ -221,7 +220,7 @@ export function adminPlayer(
     },
     html`${noticeBox(notice)}${error ? html`<p class="notice is-error" role="alert">${icon("alert")}<span>${error}</span></p>` : ""}
       <div class="player-head glass card-pad">
-        <span class="avatar avatar-xl" aria-hidden="true">${initial(u.username)}</span>
+        ${avatar(u.username, "xl")}
         <div class="player-id"><strong>${u.username}</strong><span class="chip-row">${roleBadges(u)}${!u.is_admin && !u.banned_at ? html`<span class="chip chip-small">Player</span>` : ""}</span></div>
         <dl class="player-facts">
           <div><dt>Score</dt><dd>${fmt(score)}</dd></div>

@@ -1,12 +1,11 @@
 import { html } from "../../lib/html.js";
 import { challenges, isUnlocked, surveyRank } from "../challenges.js";
-import { layout, csrfField, flagMark, centeredCard, timeTag } from "./layout.js";
+import { layout, csrfField, flagMark, centeredCard, timeTag, avatar } from "./layout.js";
 import { icon, logoMark, categoryIcon } from "./icons.js";
 
 const pad = (id) => String(id).padStart(2, "0");
 const totalPoints = challenges.reduce((sum, c) => sum + c.points, 0);
 const fmt = (n) => Number(n).toLocaleString("en-US");
-const initial = (name) => String(name).charAt(0).toUpperCase();
 const LEVELS = { Beginner: 1, Intermediate: 2, Advanced: 3 };
 
 // Difficulty as three bars plus its name.
@@ -391,6 +390,39 @@ export function dashboard(context, state, config, position, planted = "") {
 
 /* -------------------------------------------------------------- Challenge */
 
+// Shown in place of the flag form once a challenge is captured. app.js
+// builds the same markup after a live capture (captureSummary there).
+const captureSummary = (capture) =>
+  html`<dl class="capture-summary" data-capture-summary>
+    <div><dt>Points earned</dt><dd>+${fmt(capture.points_awarded)}<small> pts</small></dd></div>
+    <div><dt>Captured</dt><dd class="dd-text">${timeTag(capture.solved_at)}</dd></div>
+  </dl>`;
+
+const hintCostNote = (hint) =>
+  `This takes ${hint.cost} points off your score, once. It applies even if you already captured this flag, and your score can go below zero.`;
+
+// Confirmation for a hint purchase that keeps the player on the challenge.
+// Closed dialogs never render, so without JavaScript the trigger form opens
+// the confirmation page (hintConfirm) instead.
+function hintDialog(context, c, hint, i) {
+  const id = `hint-dialog-${i + 1}`;
+  return html`<dialog class="hint-dialog" id="${id}" aria-labelledby="${id}-title" aria-describedby="${id}-note">
+    <div class="hint-dialog-body">
+      <span class="card-icon">${icon("bulb")}</span>
+      <p class="muted small">${c.title}</p>
+      <h2 class="h3" id="${id}-title">Reveal hint ${i + 1}?</h2>
+      <p class="muted" id="${id}-note">${hintCostNote(hint)}</p>
+      <div class="actions">
+        <form method="post" action="/challenges/${c.id}/hints/${i}">
+          ${csrfField(context.session)}<input type="hidden" name="confirm" value="yes" />
+          <button class="button button-accent" type="submit">Reveal hint (−${hint.cost} pts)</button>
+        </form>
+        <form method="dialog"><button class="button button-ghost" type="submit" autofocus>Keep investigating</button></form>
+      </div>
+    </div>
+  </dialog>`;
+}
+
 export function challengePage(
   context,
   c,
@@ -401,7 +433,24 @@ export function challengePage(
   planted = false,
 ) {
   const solved = state.solves.has(c.id);
+  const capture = state.captures?.get(c.id);
+  const hints = c.hints.map((hint, i) => ({
+    hint,
+    i,
+    open: state.hints.some(
+      (row) => row.challenge_id === c.id && row.hint_index === i,
+    ),
+  }));
   const url = new URL(c.path, config.challengeUrl).href;
+  const result = html`<p data-submit-result class="result${message ? (error ? " is-error" : " is-success") : ""}" role="status" aria-live="polite">${message}</p>`;
+  const flagForm = html`<form class="form-stack" method="post" action="/challenges/${c.id}/submit" data-flag-form>
+    ${csrfField(context.session)}
+    <div class="field">
+      <label for="flag" class="sr-only">Flag</label>
+      <div class="prompt"><span class="prompt-sign" aria-hidden="true">›</span><input class="input input-mono" id="flag" name="flag" placeholder="flag{…}" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="512" /></div>
+    </div>
+    <button class="button button-accent button-block" type="submit">Submit flag</button>
+  </form>`;
   return layout(
     c.title,
     html`<section class="container page">
@@ -459,15 +508,13 @@ export function challengePage(
               <h2 class="card-label">${icon("flag")}Capture the flag</h2>
               <p class="solve-status${solved ? " is-captured" : ""}" data-solve-status>${solved ? html`${flagMark(planted)}Captured` : "Not captured yet"}</p>
             </div>
-            <form class="form-stack" method="post" action="/challenges/${c.id}/submit" data-flag-form>
-              ${csrfField(context.session)}
-              <div class="field">
-                <label for="flag" class="sr-only">Flag</label>
-                <div class="prompt"><span class="prompt-sign" aria-hidden="true">›</span><input class="input input-mono" id="flag" name="flag" placeholder="flag{…}" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="512" /></div>
-              </div>
-              <button class="button button-accent button-block" type="submit">Submit flag</button>
-              <p data-submit-result class="result${message ? (error ? " is-error" : " is-success") : ""}" role="status" aria-live="polite">${message}</p>
-            </form>
+            ${capture
+              ? html`${captureSummary(capture)}${result}
+                  <details class="resubmit"${error ? html` open` : ""}>
+                    <summary>${icon("chevron-right")}Submit the flag again</summary>
+                    ${flagForm}
+                  </details>`
+              : html`${flagForm}${result}`}
             <div class="score-line">
               <span class="muted">Your score</span>
               <strong><span data-score>${state.score}</span> pts</strong>
@@ -478,23 +525,23 @@ export function challengePage(
             <h2 class="card-label">${icon("bulb")}Hints</h2>
             <p class="muted small">Each hint costs points once, even after you capture the flag.</p>
             <ul class="hint-list">
-              ${c.hints.map((hint, i) => {
-                const open = state.hints.some(
-                  (row) => row.challenge_id === c.id && row.hint_index === i,
-                );
-                return open
-                  ? html`<li class="hint is-open">
+              ${hints.map(({ hint, i, open }) =>
+                open
+                  ? html`<li class="hint is-open" id="hint-${i + 1}">
                       <div class="hint-head"><span>Hint ${i + 1}</span><span class="chip chip-small">−${hint.cost} pts used</span></div>
                       <p>${hint.text}</p>
                     </li>`
-                  : html`<li class="hint">
+                  : html`<li class="hint" id="hint-${i + 1}">
                       <div class="hint-head"><span>${icon("lock")}Hint ${i + 1}</span><span class="chip chip-small">−${hint.cost} pts</span></div>
-                      <form method="post" action="/challenges/${c.id}/hints/${i}/confirm">
+                      <form method="post" action="/challenges/${c.id}/hints/${i}/confirm" data-hint-trigger="hint-dialog-${i + 1}">
                         ${csrfField(context.session)}<button class="button button-ghost button-small button-block" type="submit">Reveal hint ${i + 1}</button>
                       </form>
-                    </li>`;
-              })}
+                    </li>`,
+              )}
             </ul>
+            ${hints
+              .filter(({ open }) => !open)
+              .map(({ hint, i }) => hintDialog(context, c, hint, i))}
           </section>
         </aside>
       </div>
@@ -511,10 +558,7 @@ export function hintConfirm(context, c, index) {
       html`<span class="card-icon">${icon("bulb")}</span>
         <p class="muted small">${c.title}</p>
         <h1 class="h2">Reveal hint ${index + 1}?</h1>
-        <p class="muted">
-          This takes ${hint.cost} points off your score, once. It applies even
-          if you already captured this flag, and your score can go below zero.
-        </p>
+        <p class="muted">${hintCostNote(hint)}</p>
         <form method="post" action="/challenges/${c.id}/hints/${index}">
           ${csrfField(context.session)}<input type="hidden" name="confirm" value="yes" />
           <div class="actions">
@@ -554,7 +598,7 @@ export function scoreboard(context, rows, track = "core", frozenUntil = null) {
             ${top.map(
               (row, i) => html`<li class="glass podium-spot place-${i + 1}${row.id === context.user?.id ? " is-me" : ""}">
                 <span class="podium-medal">${i + 1}</span>
-                <span class="avatar avatar-lg" aria-hidden="true">${initial(row.username)}</span>
+                ${avatar(row.username, "lg")}
                 <span class="podium-name">${row.username}</span>
                 <span class="podium-score">${fmt(row.score)}<small> pts</small></span>
                 <span class="podium-flags">${flagMark()}${row.captured} flags</span>
@@ -579,7 +623,7 @@ export function scoreboard(context, rows, track = "core", frozenUntil = null) {
                   const me = row.id === context.user?.id;
                   return html`<tr${me ? html` class="is-me"` : ""}>
                     <td class="col-rank"><span class="rank-badge${i < 3 ? ` rank-${i + 1}` : ""}">${i + 1}</span></td>
-                    <th scope="row"><span class="player"><span class="avatar" aria-hidden="true">${initial(row.username)}</span><span class="player-name">${row.username}</span>${me ? html`<span class="chip chip-small chip-accent">You</span>` : ""}</span></th>
+                    <th scope="row"><span class="player">${avatar(row.username)}<span class="player-name">${row.username}</span>${me ? html`<span class="chip chip-small chip-accent">You</span>` : ""}</span></th>
                     <td class="col-num col-flags">${row.captured}</td>
                     <td class="col-num"><strong>${fmt(row.score)}</strong></td>
                   </tr>`;
@@ -609,7 +653,7 @@ export function account(context, message = "", error = false) {
     html`<section class="container page narrow">
       <header class="page-header">
         <div class="account-id">
-          <span class="avatar avatar-xl" aria-hidden="true">${initial(context.user.username)}</span>
+          ${avatar(context.user.username, "xl")}
           <div>
             <h1>Account</h1>
             <p class="muted">Signed in as ${context.user.username}</p>

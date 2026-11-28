@@ -190,6 +190,7 @@ export function challengeRoutes({
         ? "That flag belongs to another player. Every player has their own flags, so capture yours on the practice site. Organizers can see shared flags."
         : "That flag does not match. Check the complete flag and its letter case, then try again.";
     const state = stateFor(res);
+    const capture = correct ? state.captures.get(c.id) : null;
     if (req.get("Accept")?.includes("application/json"))
       return res
         .status(correct ? 200 : 422)
@@ -201,6 +202,13 @@ export function challengeRoutes({
           captured: state.solves.size,
           total: challenges.length,
           challengeId: c.id,
+          // Lets the page show the capture summary without a reload.
+          ...(capture
+            ? {
+                awarded: capture.points_awarded,
+                solvedAt: new Date(capture.solved_at).toISOString(),
+              }
+            : {}),
         });
     if (correct)
       return res.redirect(
@@ -257,7 +265,8 @@ export function challengeRoutes({
     db.prepare(
       "INSERT OR IGNORE INTO hint_unlocks (user_id, challenge_id, hint_index, cost, unlocked_at) VALUES (?, ?, ?, ?, ?)",
     ).run(res.locals.user.id, c.id, index, c.hints[index].cost, now());
-    res.redirect(303, `/challenges/${c.id}`);
+    // Land on the hint just revealed, not the top of the page.
+    res.redirect(303, `/challenges/${c.id}#hint-${index + 1}`);
   });
   return router;
 }

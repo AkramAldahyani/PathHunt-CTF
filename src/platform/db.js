@@ -101,6 +101,8 @@ export function progress(db, userId, track = "core") {
     .all(userId);
   return {
     solves: new Set(solves.map((row) => row.challenge_id)),
+    // Challenge id -> solve row, for points awarded and capture time.
+    captures: new Map(solves.map((row) => [row.challenge_id, row])),
     hints,
     score:
       solves.reduce((sum, row) => sum + row.points_awarded, 0) -

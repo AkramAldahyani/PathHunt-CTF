@@ -2,11 +2,14 @@
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-// Mirrors flagMark() in src/platform/views/layout.js.
-function flagMark(animate) {
-  const mark = document.createElement("span");
-  mark.className = `flag-mark${animate ? " planted" : ""}`;
-  mark.setAttribute("aria-hidden", "true");
+// Times are rendered in UTC on the server; show them in the viewer's timezone.
+const timeFormat = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
+// Mirrors icon() in src/platform/views/icons.js: [path, class] pairs.
+function svgIcon(paths) {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("class", "icon");
   svg.setAttribute("viewBox", "0 0 24 24");
@@ -17,25 +20,81 @@ function flagMark(animate) {
   svg.setAttribute("stroke-width", "1.8");
   svg.setAttribute("stroke-linecap", "round");
   svg.setAttribute("stroke-linejoin", "round");
-  for (const [d, cls] of [
-    ["M5 21V4", ""],
-    ["M5 4h12l-2.5 4L17 12H5z", "icon-fill"],
-  ]) {
+  svg.setAttribute("aria-hidden", "true");
+  for (const [d, cls] of paths) {
     const path = document.createElementNS(SVG_NS, "path");
     path.setAttribute("d", d);
     if (cls) path.setAttribute("class", cls);
     svg.append(path);
   }
-  mark.append(svg);
+  return svg;
+}
+
+// Mirrors flagMark() in src/platform/views/layout.js.
+function flagMark(animate) {
+  const mark = document.createElement("span");
+  mark.className = `flag-mark${animate ? " planted" : ""}`;
+  mark.setAttribute("aria-hidden", "true");
+  mark.append(
+    svgIcon([
+      ["M5 21V4", ""],
+      ["M5 4h12l-2.5 4L17 12H5z", "icon-fill"],
+    ]),
+  );
   return mark;
+}
+
+// Mirrors captureSummary() in src/platform/views/pages.js.
+function captureSummary(points, solvedAt) {
+  const list = document.createElement("dl");
+  list.className = "capture-summary";
+  list.dataset.captureSummary = "";
+  const item = (term, className, ...value) => {
+    const row = document.createElement("div");
+    const dt = document.createElement("dt");
+    dt.textContent = term;
+    const dd = document.createElement("dd");
+    if (className) dd.className = className;
+    dd.append(...value);
+    row.append(dt, dd);
+    return row;
+  };
+  const unit = document.createElement("small");
+  unit.textContent = " pts";
+  const time = document.createElement("time");
+  time.dateTime = solvedAt;
+  time.textContent = timeFormat.format(new Date(solvedAt));
+  list.append(
+    item("Points earned", "", `+${Number(points).toLocaleString("en-US")}`, unit),
+    item("Captured", "dd-text", time),
+  );
+  return list;
+}
+
+// After a live capture, switch to the captured layout the server renders:
+// the summary on top and the form folded behind "Submit the flag again".
+function foldCapturedForm(card, form, result, data) {
+  if (!card || card.querySelector("[data-capture-summary]") || !data.solvedAt)
+    return;
+  const summary = captureSummary(data.awarded, data.solvedAt);
+  const details = document.createElement("details");
+  details.className = "resubmit";
+  const toggle = document.createElement("summary");
+  toggle.append(svgIcon([["M9 6l6 6-6 6", ""]]), "Submit the flag again");
+  form.before(summary);
+  summary.after(result, details);
+  details.append(toggle, form);
+  // The submit button just disappeared into the closed details; keep focus
+  // where the form was rather than dropping it to the page.
+  toggle.focus();
 }
 
 document.querySelectorAll("[data-flag-form]").forEach((form) => {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const button = form.querySelector("button[type='submit']");
-    const result = form.querySelector("[data-submit-result]");
     const card = form.closest("[data-capture-card]");
+    const result = (card ?? form).querySelector("[data-submit-result]");
     card?.classList.remove("is-correct", "is-wrong");
     button.disabled = true;
     button.setAttribute("aria-busy", "true");
@@ -63,6 +122,7 @@ document.querySelectorAll("[data-flag-form]").forEach((form) => {
         document.querySelector("[data-map-link]").href =
           `/dashboard${data.planted ? `?planted=${encodeURIComponent(data.challengeId)}` : ""}`;
         form.querySelector('[name="flag"]').value = "";
+        foldCapturedForm(card, form, result, data);
       }
     } catch {
       result.className = "result is-error";
@@ -104,11 +164,22 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
   });
 });
 
-// Times are rendered in UTC on the server; show them in the viewer's timezone.
-const timeFormat = new Intl.DateTimeFormat(undefined, {
-  dateStyle: "medium",
-  timeStyle: "short",
+// Hint purchases are confirmed in a dialog on the challenge page. Without
+// JavaScript or <dialog> support, the form opens the confirmation page.
+document.querySelectorAll("[data-hint-trigger]").forEach((form) => {
+  const dialog = document.getElementById(form.dataset.hintTrigger);
+  if (typeof dialog?.showModal !== "function") return;
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    dialog.showModal();
+  });
+  // The panel fills the dialog, so a click on the dialog itself is a click
+  // on the backdrop around it.
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
 });
+
 document.querySelectorAll("time[data-local-time]").forEach((el) => {
   const date = new Date(el.dateTime);
   if (Number.isNaN(date.valueOf())) return;

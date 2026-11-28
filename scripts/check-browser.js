@@ -174,10 +174,27 @@ try {
     }
     throw new Error(`Did not reach ${pathname}`);
   };
+  const nextFrame = () =>
+    evaluate(
+      "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))",
+    );
+  // Grow the viewport to the page before capturing, then restore it. A
+  // capture beyond the viewport keeps sticky, 100dvh elements (the admin
+  // sidebar) at the old window height, so they look cut off halfway down.
   const screenshot = async (name) => {
-    const { data } = await cdp("Page.captureScreenshot", {
-      format: "png",
-      captureBeyondViewport: true,
+    const view = await evaluate(
+      "({ width: innerWidth, height: innerHeight, page: document.documentElement.scrollHeight })",
+    );
+    const metrics = { width: view.width, deviceScaleFactor: 1, mobile: false };
+    await cdp("Emulation.setDeviceMetricsOverride", {
+      ...metrics,
+      height: Math.max(view.height, view.page),
+    });
+    await nextFrame();
+    const { data } = await cdp("Page.captureScreenshot", { format: "png" });
+    await cdp("Emulation.setDeviceMetricsOverride", {
+      ...metrics,
+      height: view.height,
     });
     writeFileSync(
       path.join(artifactDir, `${name}.png`),
@@ -235,6 +252,17 @@ try {
     await evaluate(`document.querySelector('[data-capture-card]').classList.contains('is-correct')`),
     true,
   );
+  // Once captured, a summary replaces the form, which folds behind a toggle.
+  assert.equal(
+    await evaluate(
+      `Boolean(document.querySelector('[data-capture-summary]')) && document.querySelector('[data-flag-form]').closest('details.resubmit')?.open === false`,
+    ),
+    true,
+  );
+  assert.match(
+    await evaluate(`document.querySelector('[data-capture-summary]').textContent`),
+    /\+100 pts/,
+  );
   await screenshot("submit-correct");
   await navigate(`${f.config.platformUrl}/challenges/3`);
   await evaluate(
@@ -252,6 +280,52 @@ try {
     true,
   );
   await screenshot("submit-wrong");
+  // Player-view dashboard for the README (docs/images/dashboard-dark.png),
+  // taken before the account is made an admin.
+  await cdp("Emulation.setDeviceMetricsOverride", {
+    width: 1440,
+    height: 1000,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await cdp("Emulation.setScrollbarsHidden", { hidden: true });
+  await cdp("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+  });
+  await navigate(`${f.config.platformUrl}/dashboard`);
+  await screenshot("dashboard-player-1440-dark");
+  // With JavaScript, a hint is confirmed in a dialog on the challenge page.
+  await navigate(`${f.config.platformUrl}/challenges/3`);
+  const hintDialog = (expression) =>
+    evaluate(`(() => { const d = document.querySelector('#hint-dialog-1'); return ${expression}; })()`);
+  await evaluate(`document.querySelector('form[data-hint-trigger]').requestSubmit()`);
+  assert.equal(await hintDialog("d.open"), true);
+  assert.equal(await evaluate("location.pathname"), "/challenges/3");
+  await screenshot("hint-dialog-1440-dark");
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 360, height: 800, deviceScaleFactor: 1, mobile: false });
+  await nextFrame();
+  assert.ok(await hintDialog("d.getBoundingClientRect().right <= innerWidth"));
+  await screenshot("hint-dialog-360-dark");
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await hintDialog(`d.querySelector('form[method="dialog"]').requestSubmit()`);
+  assert.equal(await hintDialog("d.open"), false);
+  assert.equal(
+    f.db.prepare("SELECT COUNT(*) AS n FROM hint_unlocks WHERE challenge_id = ?").get(challenges[2].id).n,
+    0,
+  );
+  await evaluate(`document.querySelector('form[data-hint-trigger]').requestSubmit()`);
+  await hintDialog(`d.querySelector('form[method="post"]').requestSubmit()`);
+  for (
+    let i = 0;
+    i < 100 &&
+    !(await evaluate(`location.hash === '#hint-1' && Boolean(document.querySelector('#hint-1.is-open'))`));
+    i++
+  )
+    await delay(40);
+  assert.equal(
+    await evaluate(`Boolean(document.querySelector('#hint-1.is-open'))`),
+    true,
+  );
   // Verify the target performs a real API request and client-side demo login.
   // Flags are personal: give the browser this player's practice-site cookie,
   // as the dashboard link would.

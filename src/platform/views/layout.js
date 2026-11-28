@@ -13,6 +13,20 @@ export const flagMark = (animate = false) =>
 export const themeToggle = () =>
   html`<button class="icon-button theme-toggle" type="button" data-theme-toggle data-mode="dark" hidden>${icon("sun", { className: "when-dark" })}${icon("moon", { className: "when-light" })}<span class="sr-only" data-theme-label>Switch to light theme</span></button>`;
 
+// Initial-letter avatar. Each username hashes to one of eight hues
+// (.avatar-hue-0 to -7 in style.css), so players stay recognisable at a glance
+// and keep the same colour on every page. Classes, not inline styles: the CSP
+// allows stylesheets from 'self' only.
+const AVATAR_HUES = 8;
+export function avatarHue(name) {
+  let hash = 0;
+  for (const ch of String(name))
+    hash = (Math.imul(hash, 31) + ch.codePointAt(0)) >>> 0;
+  return hash % AVATAR_HUES;
+}
+export const avatar = (name, size = "") =>
+  html`<span class="avatar${size ? ` avatar-${size}` : ""} avatar-hue-${avatarHue(name)}" aria-hidden="true">${String(name).charAt(0).toUpperCase()}</span>`;
+
 // A UTC time that app.js rewrites into the viewer's own timezone.
 export const timeTag = (ms) =>
   html`<time datetime="${new Date(ms).toISOString()}" data-local-time>${formatUtc(ms)}</time>`;
@@ -63,7 +77,7 @@ export function layout(
               <div class="nav-actions">
                 ${themeToggle()}
                 ${user
-                  ? html`<a class="nav-user" href="/account" aria-label="Account: ${user.username}"><span class="avatar avatar-sm" aria-hidden="true">${String(user.username).charAt(0).toUpperCase()}</span></a>`
+                  ? html`<a class="nav-user" href="/account" aria-label="Account: ${user.username}">${avatar(user.username, "sm")}</a>`
                   : html`<a class="nav-link nav-signin" href="/login"${active === "login" ? html` aria-current="page"` : ""}>Sign in</a><a class="button button-small" href="/register"${active === "register" ? html` aria-current="page"` : ""}>Get started</a>`}
               </div>
             </div>

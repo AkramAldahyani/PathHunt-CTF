@@ -876,12 +876,23 @@ select:focus-visible {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: var(--grad);
-  color: #ffffff;
+  background: var(--avatar-bg, var(--grad));
+  /* Like the teal buttons: white on the deep light-theme shade, dark ink on
+     the bright dark-theme shade. Every hue clears 4.5:1 in both themes. */
+  color: light-dark(#ffffff, #06121a);
   font-size: 0.8125rem;
   font-weight: 650;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
 }
+/* One hue per username hash; see avatar() in src/platform/views/layout.js. */
+.avatar-hue-0 { --avatar-bg: light-dark(#0f766e, #2dd4bf); } /* teal */
+.avatar-hue-1 { --avatar-bg: light-dark(#0369a1, #38bdf8); } /* sky */
+.avatar-hue-2 { --avatar-bg: light-dark(#1d4ed8, #60a5fa); } /* blue */
+.avatar-hue-3 { --avatar-bg: light-dark(#6d28d9, #a78bfa); } /* violet */
+.avatar-hue-4 { --avatar-bg: light-dark(#a21caf, #e879f9); } /* fuchsia */
+.avatar-hue-5 { --avatar-bg: light-dark(#be123c, #fb7185); } /* rose */
+.avatar-hue-6 { --avatar-bg: light-dark(#c2410c, #fb923c); } /* orange */
+.avatar-hue-7 { --avatar-bg: light-dark(#b45309, #fbbf24); } /* amber */
 .avatar-sm {
   width: 32px;
   height: 32px;
@@ -1673,9 +1684,11 @@ select:focus-visible {
   width: 16px;
   height: 16px;
 }
+/* Status tints are translucent, so they sit on a solid canvas layer: a
+   see-through node would show the connecting line running behind it. */
 .is-captured .path-node {
   border-color: var(--done-line);
-  background: var(--done-soft);
+  background: linear-gradient(var(--done-soft), var(--done-soft)), var(--bg);
   box-shadow: 0 0 0 4px var(--done-soft);
 }
 .is-captured .path-node .icon {
@@ -1684,7 +1697,7 @@ select:focus-visible {
 }
 .is-current .path-node {
   border-color: var(--current);
-  background: var(--current-soft);
+  background: linear-gradient(var(--current-soft), var(--current-soft)), var(--bg);
   color: var(--current-text);
   animation: current-pulse 2.4s ease-out infinite;
 }
@@ -2142,6 +2155,76 @@ a.step-card:hover .step-chevron {
 .capture-card.is-wrong .prompt {
   border-color: var(--danger-text);
 }
+.capture-card > .result:not(:empty) {
+  margin-top: 14px;
+}
+/* Captured: a summary replaces the form, which folds behind a small toggle. */
+.capture-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px 28px;
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--done-line);
+  border-radius: 14px;
+  background: var(--done-soft);
+}
+.capture-summary dt {
+  color: var(--text-subtle);
+  font-size: 0.78125rem;
+  font-weight: 500;
+}
+.capture-summary dd {
+  margin: 4px 0 0;
+  color: var(--done-text);
+  font-size: 1.25rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.capture-summary small {
+  color: var(--text-subtle);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.capture-summary .dd-text {
+  padding-top: 4px;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.capture-summary + .result:not(:empty) {
+  margin: 0 0 14px;
+}
+.resubmit > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 6px;
+  color: var(--accent-text);
+  font-size: 0.875rem;
+  font-weight: 550;
+  list-style: none;
+  cursor: pointer;
+}
+.resubmit > summary::-webkit-details-marker {
+  display: none;
+}
+.resubmit > summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.resubmit > summary .icon {
+  width: 15px;
+  height: 15px;
+  transition: transform 0.18s var(--ease);
+}
+.resubmit[open] > summary {
+  margin-bottom: 14px;
+}
+.resubmit[open] > summary .icon {
+  transform: rotate(90deg);
+}
 .prompt {
   display: flex;
   align-items: center;
@@ -2229,6 +2312,8 @@ a.step-card:hover .step-chevron {
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--fill);
+  /* Revealing a hint lands on #hint-N; keep it clear of the sticky header. */
+  scroll-margin-top: var(--header-space);
 }
 .hint-head {
   display: flex;
@@ -2260,6 +2345,61 @@ a.step-card:hover .step-chevron {
   margin: 8px 0 0;
   color: var(--text);
   font-size: 0.875rem;
+}
+/* Hint purchase confirmation. Display is left to the browser, so a closed
+   dialog never renders (without JavaScript the confirm page is used). */
+.hint-dialog {
+  width: min(100% - 32px, 480px);
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background: var(--glass-solid);
+  color: var(--text);
+  box-shadow: 0 30px 60px -24px var(--shadow-color);
+}
+.hint-dialog::backdrop {
+  background: rgb(5 8 12 / 0.6);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.hint-dialog-body {
+  padding: 32px;
+}
+.hint-dialog-body > p.small {
+  margin: 0 0 4px;
+}
+.hint-dialog-body h2 {
+  margin: 0 0 10px;
+}
+.hint-dialog-body > p:not(.small) {
+  margin: 0;
+}
+.hint-dialog .actions form {
+  margin: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hint-dialog[open] {
+    animation: dialog-in 0.2s var(--ease);
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@media (max-width: 480px) {
+  .hint-dialog-body {
+    padding: 26px 22px;
+  }
+  .hint-dialog .actions,
+  .hint-dialog .actions form,
+  .hint-dialog .actions .button {
+    width: 100%;
+  }
 }
 
 /* ------------------------------------------------- Centered card pages */
