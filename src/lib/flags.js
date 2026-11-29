@@ -54,9 +54,10 @@ export function signPlayer(secret, player, purpose, expiresAt) {
   return `${body}.${signature}`;
 }
 export function readPlayer(secret, value, purpose, now) {
-  const match = /^(\d{1,12})\.(\d{1,15})\.(\d{1,15})\.([A-Za-z0-9_-]{43})$/.exec(
-    typeof value === "string" ? value : "",
-  );
+  const match =
+    /^(\d{1,12})\.(\d{1,15})\.(\d{1,15})\.([A-Za-z0-9_-]{43})$/.exec(
+      typeof value === "string" ? value : "",
+    );
   if (!match) return null;
   const expected = signPlayer(
     secret,

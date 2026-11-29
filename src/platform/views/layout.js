@@ -7,11 +7,23 @@ export const csrfField = (session) =>
 
 // Captured-flag marker. `animate` plays the one-time planting moment.
 export const flagMark = (animate = false) =>
-  html`<span class="flag-mark${animate ? " planted" : ""}" aria-hidden="true">${icon("flag-filled")}</span>`;
+  html`<span class="flag-mark${animate ? " planted" : ""}" aria-hidden="true"
+    >${icon("flag-filled")}</span
+  >`;
 
 // Two-state theme toggle (dark by default). Shared with the practice site.
 export const themeToggle = () =>
-  html`<button class="icon-button theme-toggle" type="button" data-theme-toggle data-mode="dark" hidden>${icon("sun", { className: "when-dark" })}${icon("moon", { className: "when-light" })}<span class="sr-only" data-theme-label>Switch to light theme</span></button>`;
+  html`<button
+    class="icon-button theme-toggle"
+    type="button"
+    data-theme-toggle
+    data-mode="dark"
+    hidden
+  >
+    ${icon("sun", { className: "when-dark" })}${icon("moon", {
+      className: "when-light",
+    })}<span class="sr-only" data-theme-label>Switch to light theme</span>
+  </button>`;
 
 // Initial-letter avatar. Each username hashes to one of eight hues
 // (.avatar-hue-0 to -7 in style.css), so players stay recognisable at a glance
@@ -25,15 +37,23 @@ export function avatarHue(name) {
   return hash % AVATAR_HUES;
 }
 export const avatar = (name, size = "") =>
-  html`<span class="avatar${size ? ` avatar-${size}` : ""} avatar-hue-${avatarHue(name)}" aria-hidden="true">${String(name).charAt(0).toUpperCase()}</span>`;
+  html`<span
+    class="avatar${size ? ` avatar-${size}` : ""} avatar-hue-${avatarHue(name)}"
+    aria-hidden="true"
+    >${String(name).charAt(0).toUpperCase()}</span
+  >`;
 
 // A UTC time that app.js rewrites into the viewer's own timezone.
 export const timeTag = (ms) =>
-  html`<time datetime="${new Date(ms).toISOString()}" data-local-time>${formatUtc(ms)}</time>`;
+  html`<time datetime="${new Date(ms).toISOString()}" data-local-time
+    >${formatUtc(ms)}</time
+  >`;
 
 // Fixed decorative backdrop: a faint grid that fades out.
 export const backdrop = () =>
-  html`<div class="backdrop" aria-hidden="true"><div class="grid-lines"></div></div>`;
+  html`<div class="backdrop" aria-hidden="true">
+    <div class="grid-lines"></div>
+  </div>`;
 
 export function layout(
   title,
@@ -49,7 +69,12 @@ export function layout(
   } = {},
 ) {
   const nav = (href, label, key, extra = "") =>
-    html`<a class="nav-link${extra}" href="${href}"${active === key ? html` aria-current="page"` : ""}>${label}</a>`;
+    html`<a
+      class="nav-link${extra}"
+      href="${href}"
+      ${active === key ? html` aria-current="page"` : ""}
+      >${label}</a
+    >`;
   return html`<!doctype html>
     <html lang="en">
       <head>
@@ -68,33 +93,94 @@ export function layout(
         <header class="site-header">
           <div class="container">
             <div class="nav-shell">
-              <a class="brand" href="${user ? "/dashboard" : "/"}">${logoMark()}<span>PathHunt</span></a>
+              <a class="brand" href="${user ? "/dashboard" : "/"}"
+                >${logoMark()}<span>PathHunt</span></a
+              >
               <nav class="main-nav" aria-label="Main">
                 ${user
-                  ? html`${nav("/dashboard", "Dashboard", "dashboard")}${nav("/scoreboard", "Scoreboard", "scoreboard")}${lab ? nav("/lab", "Lab", "lab") : ""}${nav("/account", "Account", "account", " hide-sm-nav")}${user.is_admin ? adminLink(active, unreadAlerts) : ""}`
-                  : html`${nav("/", "Overview", "home")}${nav("/scoreboard", "Scoreboard", "scoreboard")}<a class="nav-link only-sm" href="/login"${active === "login" ? html` aria-current="page"` : ""}>Sign in</a>`}
+                  ? html`${nav("/dashboard", "Dashboard", "dashboard")}${nav(
+                      "/scoreboard",
+                      "Scoreboard",
+                      "scoreboard",
+                    )}${lab ? nav("/lab", "Lab", "lab") : ""}${nav(
+                      "/account",
+                      "Account",
+                      "account",
+                      " hide-sm-nav",
+                    )}${user.is_admin ? adminLink(active, unreadAlerts) : ""}`
+                  : html`${nav("/", "Overview", "home")}${nav(
+                        "/scoreboard",
+                        "Scoreboard",
+                        "scoreboard",
+                      )}<a
+                        class="nav-link only-sm"
+                        href="/login"
+                        ${active === "login" ? html` aria-current="page"` : ""}
+                        >Sign in</a
+                      >`}
               </nav>
               <div class="nav-actions">
                 ${themeToggle()}
                 ${user
-                  ? html`<a class="nav-user" href="/account" aria-label="Account: ${user.username}">${avatar(user.username, "sm")}</a>`
-                  : html`<a class="nav-link nav-signin" href="/login"${active === "login" ? html` aria-current="page"` : ""}>Sign in</a><a class="button button-small" href="/register"${active === "register" ? html` aria-current="page"` : ""}>Get started</a>`}
+                  ? html`<a
+                      class="nav-user"
+                      href="/account"
+                      aria-label="Account: ${user.username}"
+                      >${avatar(user.username, "sm")}</a
+                    >`
+                  : html`<a
+                        class="nav-link nav-signin"
+                        href="/login"
+                        ${active === "login" ? html` aria-current="page"` : ""}
+                        >Sign in</a
+                      ><a
+                        class="button button-small"
+                        href="/register"
+                        ${active === "register"
+                          ? html` aria-current="page"`
+                          : ""}
+                        >Get started</a
+                      >`}
               </div>
             </div>
           </div>
         </header>
         ${user?.is_admin
-          ? html`<div class="container"><p class="player-view-notice">${icon("eye")}<span>Player view · Your admin permissions remain active.</span><a href="/admin">Back to admin${icon("arrow-right")}</a></p></div>`
+          ? html`<div class="container">
+              <p class="player-view-notice">
+                ${icon("eye")}<span
+                  >Player view · Your admin permissions remain active.</span
+                ><a href="/admin">Back to admin${icon("arrow-right")}</a>
+              </p>
+            </div>`
           : ""}
         ${announcement
-          ? html`<div class="container"><p class="announcement" role="status">${icon("sparkles")}<span>${announcement}</span></p></div>`
+          ? html`<div class="container">
+              <p class="announcement" role="status">
+                ${icon("sparkles")}<span>${announcement}</span>
+              </p>
+            </div>`
           : ""}
         ${user && settings?.submissionsPaused
-          ? html`<div class="container"><p class="notice notice-phase" role="status">${icon("lock")}<span><strong>Submissions paused.</strong> Flag submissions and hint purchases are temporarily closed.${user.is_admin ? " Admin testing remains available." : " Your progress is saved."}</span></p></div>`
+          ? html`<div class="container">
+              <p class="notice notice-phase" role="status">
+                ${icon("lock")}<span
+                  ><strong>Submissions paused.</strong> Flag submissions and
+                  hint purchases are temporarily
+                  closed.${user.is_admin
+                    ? " Admin testing remains available."
+                    : " Your progress is saved."}</span
+                >
+              </p>
+            </div>`
           : ""}
         <main id="main" tabindex="-1">${content}</main>
         ${user?.is_admin
-          ? html`<div class="toast-region" data-toast-region aria-live="polite"></div>`
+          ? html`<div
+              class="toast-region"
+              data-toast-region
+              aria-live="polite"
+            ></div>`
           : ""}
         <footer class="site-footer">
           <div class="container footer-inner">
@@ -103,8 +189,12 @@ export function layout(
             </div>
             <nav class="footer-links" aria-label="Footer">
               ${user
-                ? html`<a href="/dashboard">Dashboard</a><a href="/scoreboard">Scoreboard</a><a href="/account">Account</a>`
-                : html`<a href="/scoreboard">Scoreboard</a><a href="/login">Sign in</a><a href="/register">Create an account</a>`}
+                ? html`<a href="/dashboard">Dashboard</a
+                    ><a href="/scoreboard">Scoreboard</a
+                    ><a href="/account">Account</a>`
+                : html`<a href="/scoreboard">Scoreboard</a
+                    ><a href="/login">Sign in</a
+                    ><a href="/register">Create an account</a>`}
             </nav>
           </div>
         </footer>
@@ -115,7 +205,20 @@ export function layout(
 // Admin nav link with a badge for unreviewed flag-sharing incidents. app.js
 // polls for new ones and keeps the badge current.
 function adminLink(active, unread) {
-  return html`<a class="nav-link nav-admin" href="/admin"${active === "admin" ? html` aria-current="page"` : ""} data-admin-alerts data-count="${unread}">Admin<span class="nav-badge" data-alert-badge${unread ? "" : html` hidden`}>${unread}</span><span class="sr-only" data-alert-label>${unread ? `, ${unread} new flag-sharing ${unread === 1 ? "alert" : "alerts"}` : ""}</span></a>`;
+  return html`<a
+    class="nav-link nav-admin"
+    href="/admin"
+    ${active === "admin" ? html` aria-current="page"` : ""}
+    data-admin-alerts
+    data-count="${unread}"
+    >Admin<span class="nav-badge" data-alert-badge${unread ? "" : html` hidden`}
+      >${unread}</span
+    ><span class="sr-only" data-alert-label
+      >${unread
+        ? `, ${unread} new flag-sharing ${unread === 1 ? "alert" : "alerts"}`
+        : ""}</span
+    ></a
+  >`;
 }
 
 // A focused, centered glass card for confirmations, notices and errors.
@@ -138,7 +241,11 @@ export function messagePage(
         <h1 class="h2">${title}</h1>
         <p class="muted">${message}</p>
         <div class="actions">
-          <a class="button" href="${statusLink}">${context?.user ? "Go to your dashboard" : "Go to the home page"}</a>
+          <a class="button" href="${statusLink}"
+            >${context?.user
+              ? "Go to your dashboard"
+              : "Go to the home page"}</a
+          >
         </div>`,
     ),
     context,

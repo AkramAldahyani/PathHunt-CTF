@@ -6,14 +6,23 @@ import {
   securityHeaders,
   strictTransport,
 } from "../lib/security.js";
-import { getSettings, competitionPhase, formatUtc } from "../platform/settings.js";
+import {
+  getSettings,
+  competitionPhase,
+  formatUtc,
+} from "../platform/settings.js";
 import { challenges } from "../platform/challenges.js";
 import { mountAssets } from "../lib/assets.js";
 import { targetPage } from "./pages/layout.js";
 
 // `db` is optional: with it, the practice site stays closed until the
 // competition start time set in the admin panel.
-export function createChallengeApp({ config, secret, db = null, now = Date.now }) {
+export function createChallengeApp({
+  config,
+  secret,
+  db = null,
+  now = Date.now,
+}) {
   const app = express();
   app.disable("x-powered-by");
   app.disable("etag");
@@ -89,7 +98,10 @@ export function createChallengeApp({ config, secret, db = null, now = Date.now }
     if (res.locals.player || req.path === "/") return next();
     const message =
       "Open this challenge from your PathHunt dashboard first. Your flags are personal, so the practice site needs to know who you are.";
-    if (req.accepts(["html", "text"]) === "html" && !/\.(css|js|json|txt)$/.test(req.path))
+    if (
+      req.accepts(["html", "text"]) === "html" &&
+      !/\.(css|js|json|txt)$/.test(req.path)
+    )
       return res
         .status(401)
         .type("html")
@@ -150,7 +162,11 @@ Using a command-line tool? Send your ph_player cookie from this site (browser de
             What is present in a document but absent from its visible surface?
           </p>
         </div>`,
-      { head: html`<!-- Survey note: ${flag(res, 1)} | next: ${nextPath(1)} -->` },
+      {
+        head: html`<!-- Survey note: ${flag(res, 1)} | next: ${nextPath(
+          1,
+        )} -->`,
+      },
     ),
   );
   app.get(challenges[1].path, (req, res) =>

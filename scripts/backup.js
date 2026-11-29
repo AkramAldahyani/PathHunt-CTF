@@ -11,7 +11,8 @@ import { openDatabase } from "../src/platform/db.js";
 const config = loadConfig();
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
 const target = path.resolve(
-  process.argv[2] || path.join(config.dataDir, "backups", `pathhunt-${stamp}.db`),
+  process.argv[2] ||
+    path.join(config.dataDir, "backups", `pathhunt-${stamp}.db`),
 );
 if (existsSync(target)) {
   console.error(`${target} already exists. Choose another file name.`);

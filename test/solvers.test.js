@@ -24,7 +24,9 @@ test("a player can solve all ten challenges using their intended techniques", as
         ...options,
         headers: {
           ...options.headers,
-          Cookie: [practiceCookie, options.headers?.Cookie].filter(Boolean).join("; "),
+          Cookie: [practiceCookie, options.headers?.Cookie]
+            .filter(Boolean)
+            .join("; "),
         },
       },
       null,
@@ -45,7 +47,11 @@ test("a player can solve all ten challenges using their intended techniques", as
       const entry = await fetch(link, { redirect: "manual" });
       assert.equal(entry.status, 303);
       const target = new URL(entry.headers.get("location"), link).href;
-      assert.doesNotMatch(target, /ph=/, "the token is stripped from the address");
+      assert.doesNotMatch(
+        target,
+        /ph=/,
+        "the token is stripped from the address",
+      );
       practiceCookie = entry.headers
         .getSetCookie()
         .find((cookie) => cookie.startsWith("ph_player="))

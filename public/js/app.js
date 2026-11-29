@@ -65,7 +65,12 @@ function captureSummary(points, solvedAt) {
   time.dateTime = solvedAt;
   time.textContent = timeFormat.format(new Date(solvedAt));
   list.append(
-    item("Points earned", "", `+${Number(points).toLocaleString("en-US")}`, unit),
+    item(
+      "Points earned",
+      "",
+      `+${Number(points).toLocaleString("en-US")}`,
+      unit,
+    ),
     item("Captured", "dd-text", time),
   );
   return list;

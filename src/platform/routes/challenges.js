@@ -169,8 +169,9 @@ export function challengeRoutes({
         ?.flagShared({
           player: res.locals.user.username,
           owner:
-            db.prepare("SELECT username FROM users WHERE id = ?").get(sharedFrom)
-              ?.username || "another player",
+            db
+              .prepare("SELECT username FROM users WHERE id = ?")
+              .get(sharedFrom)?.username || "another player",
           challenge: c.title,
         })
         .catch(() => {});
@@ -192,24 +193,22 @@ export function challengeRoutes({
     const state = stateFor(res);
     const capture = correct ? state.captures.get(c.id) : null;
     if (req.get("Accept")?.includes("application/json"))
-      return res
-        .status(correct ? 200 : 422)
-        .json({
-          correct,
-          planted,
-          message,
-          score: state.score,
-          captured: state.solves.size,
-          total: challenges.length,
-          challengeId: c.id,
-          // Lets the page show the capture summary without a reload.
-          ...(capture
-            ? {
-                awarded: capture.points_awarded,
-                solvedAt: new Date(capture.solved_at).toISOString(),
-              }
-            : {}),
-        });
+      return res.status(correct ? 200 : 422).json({
+        correct,
+        planted,
+        message,
+        score: state.score,
+        captured: state.solves.size,
+        total: challenges.length,
+        challengeId: c.id,
+        // Lets the page show the capture summary without a reload.
+        ...(capture
+          ? {
+              awarded: capture.points_awarded,
+              solvedAt: new Date(capture.solved_at).toISOString(),
+            }
+          : {}),
+      });
     if (correct)
       return res.redirect(
         303,

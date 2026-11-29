@@ -15,7 +15,9 @@ const db = openDatabase(path.join(config.dataDir, "pathhunt.db"));
 try {
   if (command === "list") {
     const admins = db
-      .prepare("SELECT username, created_at FROM users WHERE is_admin = 1 ORDER BY username")
+      .prepare(
+        "SELECT username, created_at FROM users WHERE is_admin = 1 ORDER BY username",
+      )
       .all();
     console.log(
       admins.length

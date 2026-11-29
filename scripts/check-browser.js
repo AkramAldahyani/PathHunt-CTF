@@ -249,7 +249,9 @@ try {
   assert.equal(await evaluate("location.pathname"), "/challenges/2");
   // A correct flag lights the card green; a wrong one lights it red.
   assert.equal(
-    await evaluate(`document.querySelector('[data-capture-card]').classList.contains('is-correct')`),
+    await evaluate(
+      `document.querySelector('[data-capture-card]').classList.contains('is-correct')`,
+    ),
     true,
   );
   // Once captured, a summary replaces the form, which folds behind a toggle.
@@ -260,7 +262,9 @@ try {
     true,
   );
   assert.match(
-    await evaluate(`document.querySelector('[data-capture-summary]').textContent`),
+    await evaluate(
+      `document.querySelector('[data-capture-summary]').textContent`,
+    ),
     /\+100 pts/,
   );
   await screenshot("submit-correct");
@@ -271,12 +275,16 @@ try {
   for (
     let i = 0;
     i < 100 &&
-    !(await evaluate(`document.querySelector('[data-capture-card]').classList.contains('is-wrong')`));
+    !(await evaluate(
+      `document.querySelector('[data-capture-card]').classList.contains('is-wrong')`,
+    ));
     i++
   )
     await delay(30);
   assert.equal(
-    await evaluate(`document.querySelector('[data-capture-card]').classList.contains('is-wrong')`),
+    await evaluate(
+      `document.querySelector('[data-capture-card]').classList.contains('is-wrong')`,
+    ),
     true,
   );
   await screenshot("submit-wrong");
@@ -297,28 +305,48 @@ try {
   // With JavaScript, a hint is confirmed in a dialog on the challenge page.
   await navigate(`${f.config.platformUrl}/challenges/3`);
   const hintDialog = (expression) =>
-    evaluate(`(() => { const d = document.querySelector('#hint-dialog-1'); return ${expression}; })()`);
-  await evaluate(`document.querySelector('form[data-hint-trigger]').requestSubmit()`);
+    evaluate(
+      `(() => { const d = document.querySelector('#hint-dialog-1'); return ${expression}; })()`,
+    );
+  await evaluate(
+    `document.querySelector('form[data-hint-trigger]').requestSubmit()`,
+  );
   assert.equal(await hintDialog("d.open"), true);
   assert.equal(await evaluate("location.pathname"), "/challenges/3");
   await screenshot("hint-dialog-1440-dark");
-  await cdp("Emulation.setDeviceMetricsOverride", { width: 360, height: 800, deviceScaleFactor: 1, mobile: false });
+  await cdp("Emulation.setDeviceMetricsOverride", {
+    width: 360,
+    height: 800,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
   await nextFrame();
   assert.ok(await hintDialog("d.getBoundingClientRect().right <= innerWidth"));
   await screenshot("hint-dialog-360-dark");
-  await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await cdp("Emulation.setDeviceMetricsOverride", {
+    width: 1440,
+    height: 1000,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
   await hintDialog(`d.querySelector('form[method="dialog"]').requestSubmit()`);
   assert.equal(await hintDialog("d.open"), false);
   assert.equal(
-    f.db.prepare("SELECT COUNT(*) AS n FROM hint_unlocks WHERE challenge_id = ?").get(challenges[2].id).n,
+    f.db
+      .prepare("SELECT COUNT(*) AS n FROM hint_unlocks WHERE challenge_id = ?")
+      .get(challenges[2].id).n,
     0,
   );
-  await evaluate(`document.querySelector('form[data-hint-trigger]').requestSubmit()`);
+  await evaluate(
+    `document.querySelector('form[data-hint-trigger]').requestSubmit()`,
+  );
   await hintDialog(`d.querySelector('form[method="post"]').requestSubmit()`);
   for (
     let i = 0;
     i < 100 &&
-    !(await evaluate(`location.hash === '#hint-1' && Boolean(document.querySelector('#hint-1.is-open'))`));
+    !(await evaluate(
+      `location.hash === '#hint-1' && Boolean(document.querySelector('#hint-1.is-open'))`,
+    ));
     i++
   )
     await delay(40);
@@ -394,7 +422,9 @@ try {
     });
   }
   f.db
-    .prepare("UPDATE users SET is_admin = 1 WHERE username = 'browser_surveyor'")
+    .prepare(
+      "UPDATE users SET is_admin = 1 WHERE username = 'browser_surveyor'",
+    )
     .run();
   const rivalId = f.db
     .prepare("SELECT id FROM users WHERE username = 'nullbyte'")
@@ -420,7 +450,11 @@ try {
     ["404", "/not-a-path", f.config.platformUrl],
     ["admin", "/admin", f.config.platformUrl],
     ["admin-scoreboard", "/admin/scoreboard", f.config.platformUrl],
-    ["admin-scoreboard-lab", "/admin/scoreboard?track=lab", f.config.platformUrl],
+    [
+      "admin-scoreboard-lab",
+      "/admin/scoreboard?track=lab",
+      f.config.platformUrl,
+    ],
     ["admin-players", "/admin/players", f.config.platformUrl],
     ["admin-player", `/admin/players/${rivalId}`, f.config.platformUrl],
     ["admin-submissions", "/admin/submissions", f.config.platformUrl],
@@ -454,22 +488,61 @@ try {
       // on both origins rather than emulating the system preference.
       for (const origin of [f.config.platformUrl, f.config.challengeUrl]) {
         await navigate(`${origin}/`);
-        await evaluate(`localStorage.setItem('pathhunt-theme', ${JSON.stringify(theme)})`);
+        await evaluate(
+          `localStorage.setItem('pathhunt-theme', ${JSON.stringify(theme)})`,
+        );
       }
       for (const [name, route, base] of pages) {
         await navigate(base + route);
         if (name === "admin") {
-          assert.equal(await evaluate("document.body.classList.contains('tone-admin')"), true);
-          assert.equal(await evaluate("document.querySelectorAll('.main-nav').length"), 0);
+          assert.equal(
+            await evaluate("document.body.classList.contains('tone-admin')"),
+            true,
+          );
+          assert.equal(
+            await evaluate("document.querySelectorAll('.main-nav').length"),
+            0,
+          );
           if (width === 360) {
-            assert.equal(await evaluate("document.querySelector('[data-admin-navigation-panel]').hidden"), true);
-            await evaluate("document.querySelector('[data-admin-nav-toggle]').click()");
-            assert.equal(await evaluate("document.querySelector('[data-admin-nav-toggle]').getAttribute('aria-expanded')"), "true");
-            assert.ok(await evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"));
+            assert.equal(
+              await evaluate(
+                "document.querySelector('[data-admin-navigation-panel]').hidden",
+              ),
+              true,
+            );
+            await evaluate(
+              "document.querySelector('[data-admin-nav-toggle]').click()",
+            );
+            assert.equal(
+              await evaluate(
+                "document.querySelector('[data-admin-nav-toggle]').getAttribute('aria-expanded')",
+              ),
+              "true",
+            );
+            assert.ok(
+              await evaluate(
+                "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+              ),
+            );
             await screenshot(`admin-menu-${width}-${theme}`);
-            await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
-            assert.equal(await evaluate("document.querySelector('[data-admin-navigation-panel]').hidden"), true);
-            assert.equal(await evaluate("document.activeElement.hasAttribute('data-admin-nav-toggle')"), true);
+            await cdp("Input.dispatchKeyEvent", {
+              type: "keyDown",
+              key: "Escape",
+              code: "Escape",
+              windowsVirtualKeyCode: 27,
+            });
+            assert.equal(
+              await evaluate(
+                "document.querySelector('[data-admin-navigation-panel]').hidden",
+              ),
+              true,
+            );
+            assert.equal(
+              await evaluate(
+                "document.activeElement.hasAttribute('data-admin-nav-toggle')",
+              ),
+              true,
+            );
           }
         }
         const dimensions = await evaluate(
@@ -559,7 +632,11 @@ try {
     )
     .run(challenges[2].id, f.now());
   await evaluate(`document.dispatchEvent(new Event('pathhunt:check-alerts'))`);
-  for (let i = 0; i < 100 && !(await evaluate(`Boolean(document.querySelector('.toast'))`)); i++)
+  for (
+    let i = 0;
+    i < 100 && !(await evaluate(`Boolean(document.querySelector('.toast'))`));
+    i++
+  )
     await delay(30);
   assert.match(
     await evaluate(`document.querySelector('.toast')?.textContent || ''`),

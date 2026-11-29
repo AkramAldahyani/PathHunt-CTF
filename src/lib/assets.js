@@ -15,7 +15,10 @@ export function mountAssets(app) {
   app.use(
     "/fonts/sans",
     express.static(
-      path.join(root, "node_modules/@fontsource-variable/plus-jakarta-sans/files"),
+      path.join(
+        root,
+        "node_modules/@fontsource-variable/plus-jakarta-sans/files",
+      ),
       { dotfiles: "deny" },
     ),
   );

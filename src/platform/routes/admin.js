@@ -49,22 +49,34 @@ export function adminRoutes({
     id ||
     "Unknown";
   const notice = (req) => NOTICES[req.query.done] || "";
-  mountMonitoring(router, { db, now, catalogue: [...challenges, ...lab], titleOf, context, send });
+  mountMonitoring(router, {
+    db,
+    now,
+    catalogue: [...challenges, ...lab],
+    titleOf,
+    context,
+    send,
+  });
   router.get("/admin/scoreboard", (req, res) => {
     const viewContext = context(res);
     const track = viewContext.lab && req.query.track === "lab" ? "lab" : "core";
-    send(res, adminScoreboard(viewContext, {
-      rows: standings(db, track),
-      track,
-      frozenUntil: frozenAt(res.locals.settings, now()),
-      updatedAt: now(),
-    }));
+    send(
+      res,
+      adminScoreboard(viewContext, {
+        rows: standings(db, track),
+        track,
+        frozenUntil: frozenAt(res.locals.settings, now()),
+        updatedAt: now(),
+      }),
+    );
   });
   const log = (res, action, detail) =>
     logAdminAction(db, res.locals.user.id, action, detail, now());
   const latestSharedId = () =>
     db
-      .prepare("SELECT MAX(id) AS id FROM submissions WHERE shared_from IS NOT NULL")
+      .prepare(
+        "SELECT MAX(id) AS id FROM submissions WHERE shared_from IS NOT NULL",
+      )
       .get().id || 0;
   // Reviewing incidents clears this admin's alert badge.
   const markAlertsSeen = (res) => {
@@ -113,7 +125,9 @@ export function adminRoutes({
     log(res, "test alert", result.sent ? "Delivered" : "Failed");
     res.redirect(
       303,
-      result.sent ? "/admin/settings?done=alert-sent" : "/admin/settings?alert=failed",
+      result.sent
+        ? "/admin/settings?done=alert-sent"
+        : "/admin/settings?alert=failed",
     );
   });
 
@@ -190,7 +204,9 @@ export function adminRoutes({
         rows: challenges.map((c) => ({
           c,
           solves: solvesBy[c.id] || 0,
-          rate: players ? Math.round(((solvesBy[c.id] || 0) / players) * 100) : 0,
+          rate: players
+            ? Math.round(((solvesBy[c.id] || 0) / players) * 100)
+            : 0,
           first: firstBlood[c.id] || null,
           attempts: attempts[c.id]?.n || 0,
           hints: hints[c.id] || 0,
@@ -227,7 +243,10 @@ export function adminRoutes({
     const ranked = standings(db);
     const rank = new Map(ranked.map((row, i) => [row.id, i + 1]));
     const scores = new Map(
-      standings(db, "core", { includeHidden: true }).map((row) => [row.id, row]),
+      standings(db, "core", { includeHidden: true }).map((row) => [
+        row.id,
+        row,
+      ]),
     );
     const users = db
       .prepare(
@@ -255,10 +274,18 @@ export function adminRoutes({
   // Resolve :id to a user for every player route.
   router.use("/admin/players/:id", (req, res, next) => {
     const user = /^\d{1,12}$/.test(req.params.id)
-      ? db.prepare("SELECT * FROM users WHERE id = ?").get(Number(req.params.id))
+      ? db
+          .prepare("SELECT * FROM users WHERE id = ?")
+          .get(Number(req.params.id))
       : null;
     if (!user)
-      return fail(req, res, 404, "Player not found", "That account does not exist.");
+      return fail(
+        req,
+        res,
+        404,
+        "Player not found",
+        "That account does not exist.",
+      );
     res.locals.target = user;
     res.locals.isSelf = user.id === res.locals.user.id;
     next();
@@ -272,13 +299,22 @@ export function adminRoutes({
       adminPlayer(context(res), {
         u,
         isSelf: res.locals.isSelf,
-        sessions: db.prepare("SELECT created_at, expires_at FROM sessions WHERE user_id = ? AND expires_at > ? ORDER BY created_at DESC").all(u.id, now()),
+        sessions: db
+          .prepare(
+            "SELECT created_at, expires_at FROM sessions WHERE user_id = ? AND expires_at > ? ORDER BY created_at DESC",
+          )
+          .all(u.id, now()),
         notice: notice(req),
-        error: req.query.error === "self" ? "You can’t do that to your own account." : "",
+        error:
+          req.query.error === "self"
+            ? "You can’t do that to your own account."
+            : "",
         score: state.score,
         rank: standings(db).findIndex((row) => row.id === u.id) + 1,
         solves: db
-          .prepare("SELECT * FROM solves WHERE user_id = ? ORDER BY solved_at DESC")
+          .prepare(
+            "SELECT * FROM solves WHERE user_id = ? ORDER BY solved_at DESC",
+          )
           .all(u.id)
           .map((row) => ({ ...row, title: titleOf(row.challenge_id) })),
         hints: db
@@ -294,7 +330,9 @@ export function adminRoutes({
             )
             .get(u.id).n,
           leaked: db
-            .prepare("SELECT COUNT(*) AS n FROM submissions WHERE shared_from = ?")
+            .prepare(
+              "SELECT COUNT(*) AS n FROM submissions WHERE shared_from = ?",
+            )
             .get(u.id).n,
         },
         submissions: db
@@ -325,8 +363,14 @@ export function adminRoutes({
   action("signout", (req, res, u, back) => {
     db.exec("BEGIN IMMEDIATE");
     try {
-      const result = db.prepare("DELETE FROM sessions WHERE user_id = ?").run(u.id);
-      log(res, "sign out", `${u.username}: ${result.changes} platform sessions ended`);
+      const result = db
+        .prepare("DELETE FROM sessions WHERE user_id = ?")
+        .run(u.id);
+      log(
+        res,
+        "sign out",
+        `${u.username}: ${result.changes} platform sessions ended`,
+      );
       db.exec("COMMIT");
     } catch (error) {
       db.exec("ROLLBACK");
@@ -372,9 +416,14 @@ export function adminRoutes({
 
   router.get("/admin/submissions", (req, res) => {
     const filters = {
-      player: typeof req.query.player === "string" ? req.query.player.slice(0, 24) : "",
+      player:
+        typeof req.query.player === "string"
+          ? req.query.player.slice(0, 24)
+          : "",
       challenge:
-        typeof req.query.challenge === "string" ? req.query.challenge.slice(0, 80) : "",
+        typeof req.query.challenge === "string"
+          ? req.query.challenge.slice(0, 80)
+          : "",
       result: ["correct", "incorrect", "shared"].includes(req.query.result)
         ? req.query.result
         : "",
@@ -399,7 +448,10 @@ export function adminRoutes({
       adminSubmissions(context(res), {
         filters,
         rows,
-        options: [...challenges, ...lab].map((c) => ({ id: c.id, title: c.title })),
+        options: [...challenges, ...lab].map((c) => ({
+          id: c.id,
+          title: c.title,
+        })),
       }),
     );
   });
@@ -460,10 +512,21 @@ export function adminRoutes({
       );
     const before = getSettings(db);
     saveSettings(db, values);
-    const changes = Object.keys(values).filter(key => before[key] !== values[key]);
-    log(res, "settings", changes.length
-      ? changes.map(key => `${key}: ${JSON.stringify(before[key])} → ${JSON.stringify(values[key])}`).join("; ")
-      : "Saved competition settings (no changes)");
+    const changes = Object.keys(values).filter(
+      (key) => before[key] !== values[key],
+    );
+    log(
+      res,
+      "settings",
+      changes.length
+        ? changes
+            .map(
+              (key) =>
+                `${key}: ${JSON.stringify(before[key])} → ${JSON.stringify(values[key])}`,
+            )
+            .join("; ")
+        : "Saved competition settings (no changes)",
+    );
     res.redirect(303, "/admin/settings?done=saved");
   });
   return router;

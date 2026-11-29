@@ -21,10 +21,16 @@ export function createAlerts({
       const response = await send(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: "PathHunt", content: text, text, event }),
+        body: JSON.stringify({
+          username: "PathHunt",
+          content: text,
+          text,
+          event,
+        }),
         signal: AbortSignal.timeout(5000),
       });
-      if (!response.ok) throw new Error(`the webhook answered HTTP ${response.status}`);
+      if (!response.ok)
+        throw new Error(`the webhook answered HTTP ${response.status}`);
       return { sent: true };
     } catch (error) {
       log.error(`Alert webhook failed: ${error.message}`);

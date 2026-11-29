@@ -27,10 +27,19 @@ export function targetPage(
         <header class="site-header">
           <div class="container">
             <div class="nav-shell">
-              <a class="brand" href="${config.platformUrl}/dashboard">${logoMark()}<span>PathHunt</span></a>
+              <a class="brand" href="${config.platformUrl}/dashboard"
+                >${logoMark()}<span>PathHunt</span></a
+              >
               <span class="target-badge">${icon("target")}Practice target</span>
               <div class="nav-actions">
-                <a class="nav-link" href="${config.platformUrl}/dashboard" aria-label="Back to dashboard">${icon("arrow-left")}<span class="hide-sm">Back to dashboard</span></a>
+                <a
+                  class="nav-link"
+                  href="${config.platformUrl}/dashboard"
+                  aria-label="Back to dashboard"
+                  >${icon("arrow-left")}<span class="hide-sm"
+                    >Back to dashboard</span
+                  ></a
+                >
                 ${themeToggle()}
               </div>
             </div>

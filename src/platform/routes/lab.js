@@ -32,7 +32,10 @@ export function labRoutes({
   );
   router.post("/lab/:key/submit", requireUser, (req, res) => {
     const phase = res.locals.phase;
-    if ((phase === "upcoming" || phase === "ended") && !res.locals.user.is_admin)
+    if (
+      (phase === "upcoming" || phase === "ended") &&
+      !res.locals.user.is_admin
+    )
       return fail(
         req,
         res,

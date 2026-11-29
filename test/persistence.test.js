@@ -42,7 +42,11 @@ test("schema, progress and installation key survive database reopen", (t) => {
   try {
     assert.equal(db.prepare("PRAGMA user_version").get().user_version, 5);
     assert.equal(progress(db, 1).score, 90);
-    assert.equal(db.prepare("SELECT last_seen_at FROM users WHERE id = 1").get().last_seen_at, 4);
+    assert.equal(
+      db.prepare("SELECT last_seen_at FROM users WHERE id = 1").get()
+        .last_seen_at,
+      4,
+    );
     assert.equal(progress(db, 1).solves.has("1"), true);
     assert.equal(
       db.prepare("SELECT username FROM users").get().username,
@@ -78,14 +82,26 @@ test("a version 1 database from an earlier install upgrades to the current schem
   const db = openDatabase(file);
   try {
     assert.equal(db.prepare("PRAGMA user_version").get().user_version, 5);
-    assert.equal(db.prepare("SELECT banned_at FROM users").get().banned_at, null);
-    assert.equal(db.prepare("SELECT last_seen_at FROM users").get().last_seen_at, null);
+    assert.equal(
+      db.prepare("SELECT banned_at FROM users").get().banned_at,
+      null,
+    );
+    assert.equal(
+      db.prepare("SELECT last_seen_at FROM users").get().last_seen_at,
+      null,
+    );
     assert.equal(standings(db)[0].score, 100);
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM settings").get().n, 0);
     assert.ok(
-      db.prepare("PRAGMA table_info(submissions)").all().some((c) => c.name === "shared_from"),
+      db
+        .prepare("PRAGMA table_info(submissions)")
+        .all()
+        .some((c) => c.name === "shared_from"),
     );
-    assert.equal(db.prepare("SELECT alerts_seen_id FROM users").get().alerts_seen_id, 0);
+    assert.equal(
+      db.prepare("SELECT alerts_seen_id FROM users").get().alerts_seen_id,
+      0,
+    );
   } finally {
     db.close();
   }

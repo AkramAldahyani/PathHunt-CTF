@@ -130,7 +130,10 @@ export function createPlatformApp({
     });
     res.locals.session = session;
     if (userId !== null)
-      db.prepare("UPDATE users SET last_seen_at = ? WHERE id = ?").run(now(), userId);
+      db.prepare("UPDATE users SET last_seen_at = ? WHERE id = ?").run(
+        now(),
+        userId,
+      );
   }
   app.use((req, res, next) => {
     db.prepare("DELETE FROM sessions WHERE expires_at <= ?").run(now());
@@ -173,9 +176,16 @@ export function createPlatformApp({
     // Record authenticated page activity at most once per minute. Background
     // progress and alert polling should not make an idle browser look active.
     const user = res.locals.user;
-    if (user && !req.path.endsWith(".json") && !req.path.startsWith("/api/") &&
-        (user.last_seen_at === null || now() - user.last_seen_at >= 60000)) {
-      db.prepare("UPDATE users SET last_seen_at = ? WHERE id = ?").run(now(), user.id);
+    if (
+      user &&
+      !req.path.endsWith(".json") &&
+      !req.path.startsWith("/api/") &&
+      (user.last_seen_at === null || now() - user.last_seen_at >= 60000)
+    ) {
+      db.prepare("UPDATE users SET last_seen_at = ? WHERE id = ?").run(
+        now(),
+        user.id,
+      );
       user.last_seen_at = now();
     }
     res.locals.settings = getSettings(db);
@@ -246,12 +256,21 @@ export function createPlatformApp({
     recordSubmission,
   };
   app.use((req, res, next) => {
-    if (req.method === "POST" && res.locals.user && !res.locals.user.is_admin &&
-        res.locals.settings.submissionsPaused &&
-        (/^\/challenges\/[^/]+\/(submit|hints)(\/|$)/i.test(req.path) ||
-         /^\/lab\/[^/]+\/submit\/?$/i.test(req.path)))
-      return fail(req, res, 403, "Submissions paused",
-        "An organizer has paused flag submissions and hint purchases. Your progress is saved. Try again when submissions resume.");
+    if (
+      req.method === "POST" &&
+      res.locals.user &&
+      !res.locals.user.is_admin &&
+      res.locals.settings.submissionsPaused &&
+      (/^\/challenges\/[^/]+\/(submit|hints)(\/|$)/i.test(req.path) ||
+        /^\/lab\/[^/]+\/submit\/?$/i.test(req.path))
+    )
+      return fail(
+        req,
+        res,
+        403,
+        "Submissions paused",
+        "An organizer has paused flag submissions and hint purchases. Your progress is saved. Try again when submissions resume.",
+      );
     next();
   });
   app.get("/", (req, res) => send(res, landing(context(res))));
